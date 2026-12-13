@@ -18,7 +18,10 @@
   const catalog=SHELF.flatMap(([topic,items])=>items.map(([id,title,authors,journal,year,doi,hint,archived])=>({
     id,title,authors,journal,year,url:safeURL(doi)||'https://doi.org/'+doi,hint,topic,archived
   })));
-  const topics=SHELF.map(x=>x[0]);
+  // Sort topic labels independently of the order in which papers were added.
+  const compareTopics=new Intl.Collator('en',{sensitivity:'base',numeric:true}).compare;
+  const topicNames=values=>[...new Set(values.filter(Boolean))].sort(compareTopics);
+  const topics=topicNames(SHELF.map(x=>x[0]));
   // Keep older citations available to saved notes and direct links.
   const shelf=catalog.filter(p=>!p.archived);
   const choicesFor=id=>catalog.filter(p=>!p.archived||p.id===id);
@@ -76,5 +79,5 @@
       return collect(values);
     }catch{return collect({},'The meeting archive could not be loaded. Please refresh or check the GitHub Pages build.')}
   }
-  window.Records={safeURL,today,isDate,term,inSession,shelf,topics,choicesFor,find,resolve,repo,clean,collect,read};
+  window.Records={safeURL,today,isDate,term,inSession,shelf,topics,topicNames,choicesFor,find,resolve,repo,clean,collect,read};
 })();

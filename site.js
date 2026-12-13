@@ -30,7 +30,6 @@ const archive=await R.read();
 const {notes,upcoming,error,live}=archive;
 const norm=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').replace(/[’']/g,'').toLowerCase().trim();
 const match=(s,q)=>norm(q).split(/\s+/).every(t=>norm(s).includes(t));
-const uniq=xs=>[...new Set(xs.filter(Boolean))];
 const person=row=>row.preReading?'Pre-meeting note':h(row.by);
 const paperInfo=p=>`${h(p.authors)} ${separator} <em>${h(p.journal)}</em> (${p.year})`;
 const ext=(url,label)=>`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`;
@@ -40,12 +39,13 @@ for(const r of live){
   if(r.custom&&!allPapers.find(p=>p.url===r.custom.url))allPapers.push({...r.custom,id:'added-'+r.id});
 }
 const getPaper=id=>R.find(id)||allPapers.find(p=>p.id===id);
-const topics=uniq(allPapers.map(p=>p.topic));
+const topics=R.topicNames(allPapers.map(p=>p.topic));
 // Keep older topic bookmarks pointing to the closest current subject.
 const oldTopics=new Map([
   ['Foundations','Predictive Inference'],['Modeling','Shrinkage & Variable Selection'],
   ['Model Evaluation','Model Criticism & Selection'],['Computation','Bayesian Computation'],
-  ['Theory','Posterior Asymptotics'],['Posterior theory','Posterior Asymptotics'],
+  ['Theory','Asymptotic Theory'],['Posterior theory','Asymptotic Theory'],
+  ['Posterior Asymptotics','Asymptotic Theory'],
   ['Model checking & comparison','Model Criticism & Selection'],
   ['Generalized Bayes & robustness','Generalized Bayes & Robustness'],
   ['Priors & shrinkage','Shrinkage & Variable Selection'],
@@ -111,7 +111,7 @@ function noteArchive(){
     <div class="split"><section class="feed">
     ${notes.length?`<div class="filters">
       <input id="filter-notes" type="search" aria-label="Filter meeting notes" placeholder="Search by paper, member or date">
-      ${select('tag','Topic',['All topics',...uniq(notes.map(n=>R.resolve(n).topic))])}
+      ${select('tag','Topic',['All topics',...R.topicNames(notes.map(n=>R.resolve(n).topic))])}
     </div>`:''}
     <div id="entries" aria-live="polite"></div></section>
     <aside>${nextMeeting()}${indexTopics()}</aside></div>`;

@@ -6,8 +6,9 @@ window.noteEditor=function({main,item,preset,h,byId:el,review,scheduled=false}){
   const options=(arr,selected)=>arr.map(x=>`<option ${x===selected?'selected':''}>${h(x)}</option>`).join('');
   const picked=item?.paper||preset||'';
   const choices=R.choicesFor(picked);
-  const paperChoices=[...new Set(choices.map(p=>p.topic))].map(topic=>`<optgroup label="${h(topic)}">${choices.filter(p=>p.topic===topic).map(p=>`<option value="${p.id}" ${picked===p.id?'selected':''}>${h(p.authors)} (${p.year}) · ${h(p.title)}</option>`).join('')}</optgroup>`).join('');
-  const topics=[...new Set([...R.topics,'Other topics',custom?.topic].filter(Boolean))];
+  const paperTopic=p=>p.topic||'Other topics';
+  const paperChoices=R.topicNames(choices.map(paperTopic)).map(topic=>`<optgroup label="${h(topic)}">${choices.filter(p=>paperTopic(p)===topic).map(p=>`<option value="${p.id}" ${picked===p.id?'selected':''}>${h(p.authors)} (${p.year}) · ${h(p.title)}</option>`).join('')}</optgroup>`).join('');
+  const topics=R.topicNames([...R.topics,'Other topics',custom?.topic]);
   main.innerHTML=`<article class="prose editor">
     <div class="crumb"><a href="#notes">Meeting notes</a><label class="import">Load a saved file<input id="import" type="file" accept=".json,application/json"></label></div>
     <div id="import-status" role="alert"></div>

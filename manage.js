@@ -74,7 +74,7 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live}){
       <p>Leave all four fields empty to use email review. For live threads, enable Discussions in a public repository, install the <a href="https://github.com/apps/giscus" target="_blank" rel="noopener noreferrer">giscus app</a> and copy the four values from <a href="https://giscus.app/" target="_blank" rel="noopener noreferrer">giscus.app</a>. Use only the public values. Never enter a token.</p>
       ${fields(connection.slice(3),g,'group-')}
     </div></details>
-    <datalist id="topic-list">${R.topics.map(t=>`<option value="${h(t)}"></option>`).join('')}</datalist>
+    <datalist id="topic-list"></datalist>
     <dialog id="item-dialog" aria-labelledby="item-title"><div id="item-content"></div></dialog>
     <div class="endlinks"><a href="#plan">Add a meeting</a><a href="#write">Write a note</a><a href="#notes">Edit a published note</a></div>
   </article>`;
@@ -113,6 +113,10 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live}){
   function update(key){
     const items=draft[key],spec=groups[key];
     const panel=el('list-'+key);
+    if(key==='papers'){
+      el('topic-list').innerHTML=R.topicNames(items.map(p=>p.topic))
+        .map(t=>`<option value="${h(t)}"></option>`).join('');
+    }
     const noComments=key==='comments'&&!notes.length;
     panel.innerHTML=`<div class="management-list">
     ${key==='people'?'<p class="help">The organizer appears first. Use the role “Co-organizer” to list someone next on People. Only a name is required.</p>':''}
