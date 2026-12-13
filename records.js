@@ -1,5 +1,5 @@
 // Validation and grouping shared between the editor, archive and schedule.
-(() => {
+window.loadRecords=() => {
   const {GROUP:g,SHELF}=window;
   const text=v=>typeof v==='string'?v.trim():'';
   const safeURL=v=>{
@@ -16,7 +16,7 @@
   };
   const inSession=d=>isDate(d)&&d>=term.first&&d<=term.last&&!term.breaks[d]&&new Date(d+'T12:00:00Z').getUTCDay()===1;
   const catalog=SHELF.flatMap(([topic,items])=>items.map(([id,title,authors,journal,year,doi,hint,archived])=>({
-    id,title,authors,journal,year,url:safeURL(doi)||'https://doi.org/'+doi,hint,topic,archived
+    id,title,authors,journal,year,url:safeURL(doi)||(doi?'https://doi.org/'+doi:''),hint,topic,archived
   })));
   // Sort topic labels independently of the order in which papers were added.
   const compareTopics=new Intl.Collator('en',{sensitivity:'base',numeric:true}).compare;
@@ -27,12 +27,6 @@
   const choicesFor=id=>catalog.filter(p=>!p.archived||p.id===id);
   const find=id=>catalog.find(p=>p.id===id);
   const resolve=r=>find(r.paper)||r.custom;
-  const repo=()=>{
-    const match=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
-    let raw=text(g.repo);
-    if(!raw&&match)raw=match[1]+'/'+(location.pathname.split('/').filter(Boolean)[0]?.replace(/^index\.html$/,'')||location.hostname);
-    return /^[\w.-]+\/[\w.-]+$/.test(raw)&&raw.split('/').every(x=>!['.','..'].includes(x))?'https://github.com/'+raw:'';
-  };
   function clean(raw){
     if(!raw || typeof raw!=='object')return null;
     const item={};
@@ -46,6 +40,7 @@
       item.custom={title:text(p.title),authors:text(p.authors),journal:text(p.journal),year:Number(p.year),topic:text(p.topic)||'Other topics',url};
     }
     if(!item.note)item.summary='';
+    if(raw.presenter)item.presenter=text(raw.presenter);
     if(raw.preReading===true&&item.note){
       item.preReading=true;
       item.presenter=text(raw.presenter);
@@ -66,18 +61,6 @@
     const past=live.filter(x=>x.date<now).sort((a,b)=>b.date.localeCompare(a.date));
     return {live,notes,upcoming,past,error};
   }
-  async function read(){
-    if(location.protocol==='file:')return collect(window.OFFLINE_MEETINGS||{});
-    try{
-      const response=await fetch('./meetings.json',{cache:'no-cache'});
-      if(!response.ok)throw Error();
-      const raw=(await response.text()).trim();
-      // On a plain static preview the Liquid template is deliberately unprocessed.
-      if(raw.startsWith('---')&&!repo())return collect(window.OFFLINE_MEETINGS||{});
-      const values=JSON.parse(raw);
-      if(!values||typeof values!=='object')throw Error();
-      return collect(values);
-    }catch{return collect({},'The meeting archive could not be loaded. Please refresh or check the GitHub Pages build.')}
-  }
-  window.Records={safeURL,today,isDate,term,inSession,shelf,topics,topicNames,choicesFor,find,resolve,repo,clean,collect,read};
-})();
+  const read=()=>collect(window.Workspace.meetings);
+  window.Records={safeURL,today,isDate,term,inSession,shelf,topics,topicNames,choicesFor,find,resolve,clean,collect,read};
+};

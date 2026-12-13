@@ -1,5 +1,9 @@
 (async () => {
 'use strict';
+const W=window.Workspace;
+if(!await W.ready)return;
+window.loadRecords();
+W.flash();
 const g=window.GROUP, R=window.Records;
 const byId = id => document.getElementById(id);
 const main = byId('main');
@@ -23,7 +27,7 @@ const info = () => `<div class="facts"><span>${icon('calendar')} Weekly, ${h(g.d
 const top = (title,detail) => `<header class="page-top"><h1>${h(title)}</h1><p>${detail}</p></header>`;
 function breadcrumb(section,name,editId){
   return `<div class="crumb"><a href="#${section}">${h(name)}</a>
-  <div class="note-tools">${editId?`<a href="#edit/${editId}">Edit note</a>`:''}<button class="copy">${icon('copy')}Copy link</button></div></div>`;
+  <div class="note-tools">${editId&&W.canEdit(W.row(editId))?`<a href="#edit/${editId}">Edit note</a>`:''}<button class="copy">${icon('copy')}Copy link</button></div></div>`;
 }
 
 const archive=await R.read();
@@ -33,7 +37,7 @@ const match=(s,q)=>norm(q).split(/\s+/).every(t=>norm(s).includes(t));
 const person=row=>row.preReading?'Pre-meeting note':h(row.by);
 const paperInfo=p=>`${h(p.authors)} ${separator} <em>${h(p.journal)}</em> (${p.year})`;
 const ext=(url,label)=>`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`;
-const refs=p=>ext(p.url,'Paper');
+const refs=p=>p.url?ext(p.url,'Paper'):ext('https://scholar.google.com/scholar?q='+encodeURIComponent(p.title),'Find paper');
 const allPapers=[...R.shelf];
 for(const r of live){
   if(r.custom&&!allPapers.find(p=>p.url===r.custom.url))allPapers.push({...r.custom,id:'added-'+r.id});
@@ -88,7 +92,7 @@ function nextMeeting(){
 function indexTopics(){
   return `<section class="recent"><h2>${icon('book')}Reading list</h2>
     ${topics.map(topic=>`<a class="topic-row" href="#topic/${pathId(topic)}">${h(topic)}<span>${allPapers.filter(p=>p.topic===topic).length}</span></a>`).join('')}
-    <a class="text-link" href="#suggestions">Reading suggestions</a></section>`;
+    <a class="text-link" href="#suggestions">Suggest a paper</a></section>`;
 }
 function home(){
   main.innerHTML=`<div class="hero">
@@ -122,10 +126,10 @@ function noteArchive(){
   for(const id of ['filter-notes','tag'])byId(id)?.addEventListener('input',draw);
   draw();
 }
-function meetingMarkup(r,preview=false){
+function meetingMarkup(r){
   const p=R.resolve(r);
   return `<div class="reading-meta">${dateLine(r)} ${separator} ${r.preReading?'Pre-meeting note by '+h(r.by):(r.note?'Notes by ':'Led by ')+h(r.by)}</div>
-    ${preview?`<h2>${h(p.title)}</h2>`:`<h1>${h(p.title)}</h1>`}
+    <h1>${h(p.title)}</h1>
     <div class="authors">${paperInfo(p)}</div>
     <div class="reading-line">${refs(p)}${separator}${topicLink(p.topic)}</div>
     ${r.note?`<section class="note-body">
@@ -136,8 +140,7 @@ function recordPage(r){
   const p=R.resolve(r);
   main.innerHTML=`<article class="prose">${r.note?breadcrumb('notes','Meeting notes',r.id):breadcrumb('schedule','Schedule')}
   ${meetingMarkup(r)}
-  ${!r.note&&p.hint?`<h2>Where to start</h2><p>${h(p.hint)}</p>`:''}
-  ${r.note?'<div id="comments"></div>':`<div class="endlinks"><a href="#edit/${r.id}">Add meeting notes</a><a href="#plan/${r.id}">Edit meeting</a></div>`}
+  ${r.note?'<div id="comments"></div>':`<div class="endlinks">${W.canEdit(r)?`<a href="#edit/${r.id}">Add meeting notes</a>`:""}${W.admin?`<a href="#plan/${r.id}">Edit meeting</a>`:""}<a href="#schedule">View schedule</a></div>`}
   </article>`;
   if(r.note)community.comments(r);
 }
@@ -147,18 +150,18 @@ function datedRow(r){
   <div><h3><a href="#${route(r)}">${h(p.title)}</a></h3><p class="authors">${paperInfo(p)}</p>
   <p>${r.preReading?'Pre-meeting note':(r.note?'Notes by ':'Led by ')+person(r)}</p></div></article>`;
 }
-const board=window.presentationBoard({main,archive,h,byId,day,route,ext,contact,review:r=>meetingMarkup(r,true)});
+const board=window.presentationBoard({main,archive,h,byId,day,route,ext,contact});
 function schedule(){board.show()}
 function citations(papers){
   return `<ul class="citations" role="list">${papers.map(p=>`<li>
     <span>${h(p.authors)} (${p.year}).</span>
     <a href="#readings/${p.id}">${h(p.title)}</a>.
-    <em>${h(p.journal)}</em>
+    <em>${h(p.journal)}</em>${W.admin?` <a class="edit-row" href="#manage/paper-${p.id}">Edit</a>`:""}
   </li>`).join('')}</ul>`;
 }
 function readingList(topic){
   main.innerHTML=`<article class="library">
-    <div class="bar"><h1>Reading list</h1><a class="text-link" href="#suggestions">Suggest a paper</a></div>
+    <div class="bar"><h1>Reading list</h1><div class="row-actions">${W.admin?'<a class="primary" href="#manage/add">Add paper</a><a href="#manage/papers">Manage list</a>':""}<a class="text-link" href="#suggestions">Suggest a paper</a></div></div>
     <div class="filters">
       <input type="search" id="paper-query" aria-label="Find a paper" placeholder="Search by title, author, journal or year">
       ${select('paper-tag','Filter by topic',['All topics',...topics],topic)}
@@ -179,12 +182,11 @@ function readingList(topic){
 }
 function paperPage(p){
   const others=allPapers.filter(z=>p.topic===z.topic&&p.id!==z.id);
-  const related=allRecords.filter(n=>R.resolve(n).url===p.url);
+  const related=allRecords.filter(n=>n.note&&n.paper===p.id);
   main.innerHTML=`<article class="prose">
     ${breadcrumb('readings','Reading list')}${topicLink(p.topic)}
     <h1>${h(p.title)}</h1><div class="authors">${paperInfo(p)}</div>
-    <div class="reading-line">${refs(p)}</div>
-    ${p.hint?`<h2>Where to start</h2><p>${h(p.hint)}</p>`:''}
+    <div class="reading-line">${refs(p)}${W.admin?`<a href="#manage/paper-${p.id}">Edit paper</a>`:""}</div>
     <div class="endlinks"><a href="#write/${p.id}">Write a note</a><a href="#schedule/paper-${p.id}">Sign up to present</a></div>
     ${related.length?'<h2>From the group</h2>'+related.map(datedRow).join(''):''}
     ${others.length?'<h2>Related papers</h2>'+citations(others):''}
@@ -197,6 +199,7 @@ function about(){
     <p>${h(g.about)} Join us in person at ${h(g.venue)} or online.</p>
     <p>${h(g.welcome)}</p>
     <p>To join, email <a href="${contact()}">${h(g.organizer)}</a>.</p>
+  <p class="help"><a href="#manage">${W.admin?"Manage site":"Organizer sign-in"}</a></p>
   </article>`;
 }
 const community=window.makeCommunity({main,notes,g,h,plain,day,byId,top,ext,contact});
@@ -254,18 +257,9 @@ function render(){
   let active=tab||'home';
   const row=allRecords.find(r=>r.id===key);
   const paper=getPaper(key);
-  if(tab==='review'){
-    let record=null;
-    try{if(key.length<30000)record=R.clean(JSON.parse(key))}catch{}
-    if(record){
-      active=record.note?'notes':'schedule';
-      window.noteEditor({main,item:record,h,byId,review:r=>meetingMarkup(r,true),scheduled:!record.note});
-      byId('import-status').textContent='Draft for review. Check the author, paper and text before sharing. Only approved files belong in the public repository.';
-    }else main.innerHTML=top('Incomplete draft','Ask the author to send the meeting file or the full review link.');
-  }
-  else if(tab==='notes'&&row?.note)recordPage(row);
+  if(tab==='notes'&&row?.note)recordPage(row);
   else if(tab==='notes'&&!key)noteArchive();
-  else if(tab==='write-slot'&&R.isDate(key)){active='notes';board.writeSlot(key)}
+
   else if(tab==='schedule'&&row)recordPage(row);
   else if(tab==='schedule'&&!key)schedule();
   else if(tab==='schedule'&&key.startsWith('paper-'))board.show(getPaper(key.slice(6)));
@@ -275,12 +269,12 @@ function render(){
   else if(['write','edit','plan'].includes(tab)&&(!key||paper||row)){
     active=tab==='plan'?'schedule':'notes';
     const existing=row?row:(paper&&!R.find(key)?{custom:paper,date:R.today()}:undefined);
-    window.noteEditor({main,item:existing,preset:paper?.id||row?.paper,h,byId,review:r=>meetingMarkup(r,true),scheduled:tab==='plan'&&!row?.note});
+    window.noteEditor({main,item:existing,preset:paper?.id||row?.paper,h,byId,scheduled:tab==='plan'&&!row?.note});
   }
   else if(tab==='people')community.people();
   else if(tab==='suggestions'){active='readings';community.suggestions()}
-  else if(tab==='moderate')community.moderate(key);
-  else if(tab==='manage')window.manageSite({main,notes,allPapers,h,byId,live});
+
+  else if(tab==='manage')window.manageSite({main,notes,allPapers,h,byId,live,key});
   else if(tab==='about')about();
   else if(!tab||tab==='home')home();
   else main.innerHTML=top('Page not found','This entry may have moved. <a href="#home">Return home</a> or <a href="#notes">browse the notes</a>.');
@@ -288,11 +282,26 @@ function render(){
     if(a.hash==='#'+active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
   document.title=active==='home'?'The Weekly Posterior · Bayesian Statistics Reading Group':(main.querySelector('h1')?.textContent||'Reading group')+' · The Weekly Posterior';
-  if(['home','notes','schedule'].includes(active)&&byId('next-meeting'))board.next();
+
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
 }
-byId('footer').innerHTML=`<span>The Weekly Posterior</span><div><a href="${contact('The Weekly Posterior')}">Contact</a></div>`;
+byId('footer').innerHTML=`<span>The Weekly Posterior</span><div>${W.admin?'<a href="#manage">Manage site</a>':""}<a href="${contact('The Weekly Posterior')}">Contact</a></div>`;
 window.addEventListener('hashchange',render);
+// Refresh availability without interrupting an editor.
+let checking=false;
+async function checkForUpdates(){
+  const idle=()=>!document.hidden&&!document.querySelector('dialog[open],#editor-form,#suggest-form,.manage,details.respond[open]')&&
+    /^#(schedule|home|readings|notes)?$/.test(location.hash||'#')&&!document.activeElement?.matches('input,textarea,select');
+  if(checking||!idle())return;
+  checking=true;
+  try{
+    const data=await W.request();
+    if(W.version!==data.version&&idle()) location.reload();
+  }catch{}finally{checking=false}
+}
+window.addEventListener('focus',checkForUpdates);
+window.addEventListener('hashchange',()=>{if(location.hash==='#schedule')checkForUpdates()});
+setInterval(()=>{if(location.hash==='#schedule')checkForUpdates()},30000);
 render();
 })();
