@@ -1,0 +1,298 @@
+(async () => {
+'use strict';
+const g=window.GROUP, R=window.Records;
+const byId = id => document.getElementById(id);
+const main = byId('main');
+const h = str => String(str ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const pathId = v => encodeURIComponent(v);
+const day = date => date ? new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
+const paths={
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m4 0h3m-9 3h2"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1m0-15a3 3 0 0 1 0 6m2 3q4 1 4 6"/>',
+  book:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
+  down:'<path d="m6.5 9 5.5 5.5L17.5 9"/>',
+  pen:'<path d="m4 16-1 5 5-1L21 7l-4-4zM14 6l4 4"/>',
+  copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/>',
+  saved:'<path d="m5 11 5 5 9-10"/>',
+};
+const icon = k => `<svg class="sym" aria-hidden="true" viewBox="0 0 24 24">${paths[k]}</svg>`;
+const homePerson = () => `<a href="${h(g.website)}">${h(g.organizer)}</a>`;
+const contact = (subject='Joining The Weekly Posterior') => `mailto:${h(g.email)}?subject=${encodeURIComponent(subject)}`;
+const separator = '<span class="dot" aria-hidden="true">·</span>';
+const info = () => `<div class="facts"><span>${icon('calendar')} Weekly, ${h(g.duration)}</span><span>${icon('users')} ${h(g.format)}</span></div>`;
+const top = (title,detail) => `<header class="page-top"><h1>${h(title)}</h1><p>${detail}</p></header>`;
+function breadcrumb(section,name,editId){
+  return `<div class="crumb"><a href="#${section}">${h(name)}</a>
+  <div class="note-tools">${editId?`<a href="#edit/${editId}">Edit note</a>`:''}<button class="copy">${icon('copy')}Copy link</button></div></div>`;
+}
+
+const archive=await R.read();
+const {notes,upcoming,error,live}=archive;
+const norm=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').replace(/[’']/g,'').toLowerCase().trim();
+const match=(s,q)=>norm(q).split(/\s+/).every(t=>norm(s).includes(t));
+const uniq=xs=>[...new Set(xs.filter(Boolean))];
+const person=row=>row.preReading?'Pre-meeting note':h(row.by);
+const paperInfo=p=>`${h(p.authors)} ${separator} <em>${h(p.journal)}</em> (${p.year})`;
+const ext=(url,label)=>`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`;
+const refs=p=>ext(p.url,'Paper');
+const allPapers=[...R.shelf];
+for(const r of live){
+  if(r.custom&&!allPapers.find(p=>p.url===r.custom.url))allPapers.push({...r.custom,id:'added-'+r.id});
+}
+const getPaper=id=>R.find(id)||allPapers.find(p=>p.id===id);
+const topics=uniq(allPapers.map(p=>p.topic));
+// Keep older topic bookmarks pointing to the closest current subject.
+const oldTopics=new Map([
+  ['Foundations','Predictive Inference'],['Modeling','Shrinkage & Variable Selection'],
+  ['Model Evaluation','Model Criticism & Selection'],['Computation','Bayesian Computation'],
+  ['Theory','Posterior Asymptotics'],['Posterior theory','Posterior Asymptotics'],
+  ['Model checking & comparison','Model Criticism & Selection'],
+  ['Generalized Bayes & robustness','Generalized Bayes & Robustness'],
+  ['Priors & shrinkage','Shrinkage & Variable Selection'],
+  ['Monte Carlo & approximation','Bayesian Computation'],
+  ['Nonparametrics & prediction','Bayesian Nonparametrics']
+]);
+const topicLink=topic=>topics.includes(topic)?`<a href="#topic/${pathId(topic)}">${h(topic)}</a>`:h(topic);
+const route=r=>r.note?'notes/'+r.id:'schedule/'+r.id;
+const allRecords=[...live].sort((a,b)=>b.date.localeCompare(a.date));
+const pen=`<a class="actionlink" href="#write">${icon('pen')}Write a note</a>`;
+const dateLine=row=>`<time datetime="${row.date}">${day(row.date)}</time>${row.time?' · '+h(row.time):''}`;
+const options=(items,selected)=>items.map(t=>`<option ${selected===t?'selected':''}>${h(t)}</option>`).join('');
+const select=(id,aria,items,selected)=>`<label class="selectbox"><select id="${id}" aria-label="${aria}">${options(items,selected)}</select>${icon('down')}</label>`;
+const warn=error?`<p role="alert" class="warning">${h(error)}</p>`:'';
+const noteText=row=>[row.by,row.date,day(row.date),row.summary,row.note,...Object.values(R.resolve(row))].join(' ');
+const plain=s=>h(s).replace(/\n/g,'<br>');
+const clip=(s,len)=>s.length>len?s.slice(0,len).replace(/\s+\S*$/,'')+'…':s;
+function entry(row){
+  const p=R.resolve(row),href='#'+route(row);
+  return `<article class="entry">
+    <div class="byline"><time datetime="${row.date}">${day(row.date)}</time><span>${person(row)}</span></div>
+    <div class="entry-copy"><h3><a href="${href}">${h(p.title)}</a></h3>
+    <div class="authors">${paperInfo(p)}</div>
+    <p>${h(clip(row.summary||row.note,230))}</p>
+    <div class="entry-end">${topicLink(p.topic)}${separator}${ext(p.url,'Paper')}</div></div>
+  </article>`;
+}
+function empty(){
+  return `<div class="empty"><p>Notes will appear here after the first discussion.</p><a href="#readings">Explore the reading list</a></div>`;
+}
+function nextMeeting(){
+  const next=upcoming.find(x=>R.inSession(x.date)),p=next&&R.resolve(next);
+  return `<section class="upcoming" id="next-meeting">
+    <h2>${icon('calendar')}Next meeting</h2>
+    ${next?`<div class="timing">${dateLine(next)}</div><h3><a href="#${route(next)}">${h(p.title)}</a></h3>
+       <p>${paperInfo(p)}</p>`:`<p>${R.today()>R.term.last?'Spring 2027 has ended.':h(g.schedule)}</p>`}
+    <div class="meeting-more"><a class="text-link" href="#schedule">Schedule</a><a class="text-link" href="#about">How to join</a></div>
+  </section>`;
+}
+function indexTopics(){
+  return `<section class="recent"><h2>${icon('book')}Reading list</h2>
+    ${topics.map(topic=>`<a class="topic-row" href="#topic/${pathId(topic)}">${h(topic)}<span>${allPapers.filter(p=>p.topic===topic).length}</span></a>`).join('')}
+    <a class="text-link" href="#suggestions">Reading suggestions</a></section>`;
+}
+function home(){
+  main.innerHTML=`<div class="hero">
+    <div class="hero-copy"><h1>The Weekly <em>Posterior</em></h1>
+      <p>${h(g.intro)}</p>
+      ${info()}
+    </div>
+    <img class="engraving" src="./assets/book.webp" alt="" width="1816" height="866">
+  </div>
+  ${warn}<div class="split">
+    <section class="feed"><div class="bar"><h2>Meeting notes</h2>${pen}</div>
+      ${notes.length?notes.slice(0,5).map(entry).join(''):empty()}
+      ${notes.length>5?'<a class="text-link" href="#notes">Browse all notes</a>':''}
+    </section>
+    <aside>${nextMeeting()}${indexTopics()}</aside>
+  </div>`;
+}
+function noteArchive(){
+  main.innerHTML=`<div class="page-top"><div class="bar"><h1>Meeting notes</h1>${pen}</div></div>${warn}
+    <div class="split"><section class="feed">
+    ${notes.length?`<div class="filters">
+      <input id="filter-notes" type="search" aria-label="Filter meeting notes" placeholder="Search by paper, member or date">
+      ${select('tag','Topic',['All topics',...uniq(notes.map(n=>R.resolve(n).topic))])}
+    </div>`:''}
+    <div id="entries" aria-live="polite"></div></section>
+    <aside>${nextMeeting()}${indexTopics()}</aside></div>`;
+  const draw=()=>{
+    const filtered=notes.filter(n=>(!byId('tag').selectedIndex||R.resolve(n).topic===byId('tag').value)&&match(noteText(n),byId('filter-notes').value));
+    byId('entries').innerHTML=filtered.length?filtered.map(entry).join(''):notes.length?'<p class="empty">No notes match. Try a different topic or shorter search.</p>':empty();
+  };
+  for(const id of ['filter-notes','tag'])byId(id)?.addEventListener('input',draw);
+  draw();
+}
+function meetingMarkup(r,preview=false){
+  const p=R.resolve(r);
+  return `<div class="reading-meta">${dateLine(r)} ${separator} ${r.preReading?'Pre-meeting note by '+h(r.by):(r.note?'Notes by ':'Led by ')+h(r.by)}</div>
+    ${preview?`<h2>${h(p.title)}</h2>`:`<h1>${h(p.title)}</h1>`}
+    <div class="authors">${paperInfo(p)}</div>
+    <div class="reading-line">${refs(p)}${separator}${topicLink(p.topic)}</div>
+    ${r.note?`<section class="note-body">
+      ${r.summary?`<h2>Summary</h2><p>${plain(r.summary)}</p>`:''}
+      <h2>${r.summary?'Reflections':'Meeting note'}</h2><p>${plain(r.note)}</p></section>`:`<p>${h(g.format)} · ${h(g.duration)}. Contact ${homePerson()} for meeting details.</p>`}`;
+}
+function recordPage(r){
+  const p=R.resolve(r);
+  main.innerHTML=`<article class="prose">${r.note?breadcrumb('notes','Meeting notes',r.id):breadcrumb('schedule','Schedule')}
+  ${meetingMarkup(r)}
+  ${!r.note&&p.hint?`<h2>Where to start</h2><p>${h(p.hint)}</p>`:''}
+  ${r.note?'<div id="comments"></div>':`<div class="endlinks"><a href="#edit/${r.id}">Add meeting notes</a><a href="#plan/${r.id}">Edit meeting</a></div>`}
+  </article>`;
+  if(r.note)community.comments(r);
+}
+function datedRow(r){
+  const p=R.resolve(r);
+  return `<article class="dated"><div class="byline">${dateLine(r)}</div>
+  <div><h3><a href="#${route(r)}">${h(p.title)}</a></h3><p class="authors">${paperInfo(p)}</p>
+  <p>${r.preReading?'Pre-meeting note':(r.note?'Notes by ':'Led by ')+person(r)}</p></div></article>`;
+}
+const board=window.presentationBoard({main,archive,h,byId,day,route,ext,contact,review:r=>meetingMarkup(r,true)});
+function schedule(){board.show()}
+function citations(papers){
+  return `<ul class="citations" role="list">${papers.map(p=>`<li>
+    <span>${h(p.authors)} (${p.year}).</span>
+    <a href="#readings/${p.id}">${h(p.title)}</a>.
+    <em>${h(p.journal)}</em>
+  </li>`).join('')}</ul>`;
+}
+function readingList(topic){
+  main.innerHTML=`<article class="library">
+    <div class="bar"><h1>Reading list</h1><a class="text-link" href="#suggestions">Suggest a paper</a></div>
+    <div class="filters">
+      <input type="search" id="paper-query" aria-label="Find a paper" placeholder="Search by title, author, journal or year">
+      ${select('paper-tag','Filter by topic',['All topics',...topics],topic)}
+    </div><div id="papers" aria-live="polite"></div>
+  </article>`;
+  const field=byId('paper-query'),sel=byId('paper-tag');
+  function show(){
+    const list=allPapers.filter(p=>(!sel.selectedIndex||p.topic===sel.value)&&match(Object.values(p).join(' '),field.value));
+    byId('papers').innerHTML=topics.map(t=>{
+      const group=list.filter(p=>p.topic===t);
+      return group.length?`<section class="paper-group"><h2>${h(t)}</h2>${citations(group)}</section>`:'';
+    }).join('')||'<p class="empty">No results. Try another topic or a shorter search.</p>';
+  }
+  field.oninput=show;sel.onchange=()=>{
+    history.replaceState(null,'',sel.selectedIndex?'#topic/'+pathId(sel.value):'#readings');
+    show();
+  };show();
+}
+function paperPage(p){
+  const others=allPapers.filter(z=>p.topic===z.topic&&p.id!==z.id);
+  const related=allRecords.filter(n=>R.resolve(n).url===p.url);
+  main.innerHTML=`<article class="prose">
+    ${breadcrumb('readings','Reading list')}${topicLink(p.topic)}
+    <h1>${h(p.title)}</h1><div class="authors">${paperInfo(p)}</div>
+    <div class="reading-line">${refs(p)}</div>
+    ${p.hint?`<h2>Where to start</h2><p>${h(p.hint)}</p>`:''}
+    <div class="endlinks"><a href="#write/${p.id}">Write a note</a><a href="#schedule/paper-${p.id}">Sign up to present</a></div>
+    ${related.length?'<h2>From the group</h2>'+related.map(datedRow).join(''):''}
+    ${others.length?'<h2>Related papers</h2>'+citations(others):''}
+    </article>`;
+}
+
+function about(){
+  main.innerHTML=`<article class="prose about">
+    <h1>About</h1>
+    <p>${h(g.about)} Join us in person at ${h(g.venue)} or online.</p>
+    <p>${h(g.welcome)}</p>
+    <p>To join, email <a href="${contact()}">${h(g.organizer)}</a>.</p>
+  </article>`;
+}
+const community=window.makeCommunity({main,notes,g,h,plain,day,byId,top,ext,contact});
+const dialog=byId('search-modal'), query=byId('query');
+function showResults(){
+  const hay=[
+    ...community.searchItems(),
+    ...allRecords.map(r=>[day(r.date)+' · '+(r.note?'Note':'Meeting'),R.resolve(r).title,route(r),noteText(r)]),
+    ...allPapers.map(p=>[p.journal+' · '+p.year,p.title,'readings/'+p.id,Object.values(p).join(' ')])
+  ];
+  const found=query.value.trim()?hay.filter(x=>match(x.join(' '),query.value)):hay.slice(0,5);
+  byId('results').innerHTML=found.map(([type,title,url])=>`<a href="#${url}"><span class="label">${h(type)}</span>${h(title)}</a>`).join('')||'<p>No results. Try another paper, topic or author.</p>';
+}
+function toggleMenu(value){
+  byId('menu').setAttribute('aria-expanded',value);
+  byId('nav').classList.toggle('active',value);
+}
+function search(){
+  toggleMenu(false);query.value='';showResults();dialog.showModal();query.focus();
+}
+byId('search').onclick=search;
+byId('menu').onclick=()=>toggleMenu(!byId('nav').classList.contains('active'));
+byId('close-search').onclick=()=>dialog.close();
+dialog.addEventListener('click',e=>{
+  const box=dialog.getBoundingClientRect();
+  if(e.target.closest('a')||e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();
+});
+query.oninput=showResults;
+query.onkeydown=e=>{if(e.key==='Enter')byId('results').querySelector('a')?.click()};
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search()}
+  if(e.key==='Escape')toggleMenu(false);
+});
+document.addEventListener('click',async e=>{
+  const target=e.target;
+  if(!target.closest('#menu'))toggleMenu(false);
+  const link=target.closest('a');
+  if(link?.hash&&link.href===location.href&&!e.metaKey&&!e.ctrlKey) window.scrollTo(0,0);
+  if(link?.classList.contains('skip')){e.preventDefault();main.focus();return}
+  const copy=target.closest('.copy');
+  if(copy){
+    try{
+      await navigator.clipboard.writeText(location.href);
+      copy.innerHTML=icon('saved')+'Copied';
+      setTimeout(()=>{copy.innerHTML=icon('copy')+'Copy link'},1800);
+    }catch{window.prompt('Copy this address',location.href)}
+  }
+});
+function render(){
+  if(dialog.open)dialog.close();
+  toggleMenu(false);
+  const [tab,part]=location.hash.slice(1).split('/');
+  let key='';
+  try{key=decodeURIComponent(part||'')}catch{}
+  let active=tab||'home';
+  const row=allRecords.find(r=>r.id===key);
+  const paper=getPaper(key);
+  if(tab==='review'){
+    let record=null;
+    try{if(key.length<30000)record=R.clean(JSON.parse(key))}catch{}
+    if(record){
+      active=record.note?'notes':'schedule';
+      window.noteEditor({main,item:record,h,byId,review:r=>meetingMarkup(r,true),scheduled:!record.note});
+      byId('import-status').textContent='Draft for review. Check the author, paper and text before sharing. Only approved files belong in the public repository.';
+    }else main.innerHTML=top('Incomplete draft','Ask the author to send the meeting file or the full review link.');
+  }
+  else if(tab==='notes'&&row?.note)recordPage(row);
+  else if(tab==='notes'&&!key)noteArchive();
+  else if(tab==='write-slot'&&R.isDate(key)){active='notes';board.writeSlot(key)}
+  else if(tab==='schedule'&&row)recordPage(row);
+  else if(tab==='schedule'&&!key)schedule();
+  else if(tab==='schedule'&&key.startsWith('paper-'))board.show(getPaper(key.slice(6)));
+  else if(tab==='readings'&&paper)paperPage(paper);
+  else if(tab==='readings'&&!part)readingList();
+  else if(tab==='topic'&&(topics.includes(key)||oldTopics.has(key))){active='readings';readingList(topics.includes(key)?key:oldTopics.get(key))}
+  else if(['write','edit','plan'].includes(tab)&&(!key||paper||row)){
+    active=tab==='plan'?'schedule':'notes';
+    const existing=row?row:(paper&&!R.find(key)?{custom:paper,date:R.today()}:undefined);
+    window.noteEditor({main,item:existing,preset:paper?.id||row?.paper,h,byId,review:r=>meetingMarkup(r,true),scheduled:tab==='plan'&&!row?.note});
+  }
+  else if(tab==='people')community.people();
+  else if(tab==='suggestions'){active='readings';community.suggestions()}
+  else if(tab==='moderate')community.moderate(key);
+  else if(tab==='manage')window.manageSite({main,notes,allPapers,h,byId,live});
+  else if(tab==='about')about();
+  else if(!tab||tab==='home')home();
+  else main.innerHTML=top('Page not found','This entry may have moved. <a href="#home">Return home</a> or <a href="#notes">browse the notes</a>.');
+  document.querySelectorAll('#nav a').forEach(a=>{
+    if(a.hash==='#'+active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  });
+  document.title=active==='home'?'The Weekly Posterior · Bayesian Statistics Reading Group':(main.querySelector('h1')?.textContent||'Reading group')+' · The Weekly Posterior';
+  if(['home','notes','schedule'].includes(active)&&byId('next-meeting'))board.next();
+  window.scrollTo(0,0);
+  main.focus({preventScroll:true});
+}
+byId('footer').innerHTML=`<span>The Weekly Posterior</span><div><a href="${contact('The Weekly Posterior')}">Contact</a></div>`;
+window.addEventListener('hashchange',render);
+render();
+})();
