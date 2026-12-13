@@ -55,10 +55,6 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live}){
       <ol><li>Edit a section. Select <strong>Apply</strong> after editing a list item.</li>
       <li>Choose <strong>Preview changes</strong> to check the draft. Use <strong>Edit site</strong> in the draft preview bar to return.</li>
       <li>Download <strong>site-data.js</strong> and replace that file in the root of the GitHub repository. Commit the change.</li></ol>
-      <details><summary lang="ko">한국어로 수정 방법 보기</summary>
-      <div lang="ko"><p>소개글과 모임 정보는 <b>Home &amp; About</b>, 멤버는 <b>People</b>, 논문은 <b>Reading list</b>에서 바꿉니다. 목록에 항목을 추가하거나 수정한 뒤 <b>Apply</b>를 누르세요.</p>
-      <p><b>Preview changes</b>를 누르면 이 탭에서만 변경된 화면을 볼 수 있습니다. 미리보기 상단의 <b>Edit site</b>로 돌아와 <b>Download site-data.js</b>를 누르세요. GitHub 저장소 첫 화면에서 <b>Add file → Upload files</b>로 같은 이름의 파일을 올리고 <b>Commit changes</b>를 누르세요.</p>
-      <p>일정과 모임 기록은 별도로 관리합니다. <b>Schedule</b>에서 날짜별로 <b>Sign up</b>을 선택해 발표를 신청하세요. <b>Write a note</b>에서 만든 JSON 파일을 <b>_data/meetings/</b>에 올리세요. 이미 올린 노트는 해당 글 상단의 <b>Edit note</b>를 사용하세요.</p></div></details>
     </div>
     <div class="manage-actions">
       <button type="button" id="preview-site" class="secondary">Preview changes</button>
