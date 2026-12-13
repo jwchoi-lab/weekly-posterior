@@ -130,7 +130,7 @@ function meetingMarkup(r,preview=false){
     <div class="reading-line">${refs(p)}${separator}${topicLink(p.topic)}</div>
     ${r.note?`<section class="note-body">
       ${r.summary?`<h2>Summary</h2><p>${plain(r.summary)}</p>`:''}
-      <h2>${r.summary?'Reflections':'Meeting note'}</h2><p>${plain(r.note)}</p></section>`:`<p>${h(g.format)} · ${h(g.duration)}. Contact ${homePerson()} for meeting details.</p>`}`;
+      <h2>${r.summary?'My thoughts':'Meeting note'}</h2><p>${plain(r.note)}</p></section>`:`<p>${h(g.format)} · ${h(g.duration)}. Contact ${homePerson()} for meeting details.</p>`}`;
 }
 function recordPage(r){
   const p=R.resolve(r);

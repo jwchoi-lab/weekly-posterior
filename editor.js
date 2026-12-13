@@ -36,7 +36,7 @@ window.noteEditor=function({main,item,preset,h,byId:el,review,scheduled=false}){
         <label>Topic<select id="topic-input">${options(topics,custom?.topic||'Other topics')}</select></label>
       </fieldset>
       ${scheduled?'':`<label>Summary<textarea id="summary" rows="3" maxlength="2000" required placeholder="What problem did the authors tackle, and what did they find?">${h(item?.summary)}</textarea></label>
-      <label>Reflections<textarea id="note" rows="3" maxlength="6000" required placeholder="What surprised you, or how does the paper connect to your work?">${h(item?.note)}</textarea></label>`}
+      <label>My thoughts<textarea id="note" rows="3" maxlength="6000" required placeholder="What surprised you, or how does the paper connect to your work?">${h(item?.note)}</textarea></label>`}
       <p class="help">Use only names and material cleared for the public site. Keep meeting access links and private comments out of this form.</p>
       <p id="error" role="alert"></p>
       <button class="primary" type="submit">Preview ${scheduled?'meeting':'note'}</button>
@@ -93,7 +93,7 @@ window.noteEditor=function({main,item,preset,h,byId:el,review,scheduled=false}){
   el('editor-form').onsubmit=e=>{
     e.preventDefault();
     const fail=message=>el('error').textContent=message;
-    if(!val('by')||(!scheduled&&(!val('summary')||!val('note'))))return fail(scheduled?'Please enter the discussion lead.':'Add your name, a summary and your reflections.');
+    if(!val('by')||(!scheduled&&(!val('summary')||!val('note'))))return fail(scheduled?'Please enter the discussion lead.':'Add your name, a summary and your thoughts.');
     if(!draftID)draftID=val('date')+'-'+(crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0'));
     const data={id:draftID,date:val('date'),time:val('time')||item?.time||'',by:val('by'),paper:val('paper'),summary:val('summary'),note:val('note')};
     if(item?.preReading&&el('pre-reading')?.checked){data.preReading=true;data.presenter=val('presenter')}

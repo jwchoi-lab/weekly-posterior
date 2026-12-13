@@ -8,7 +8,7 @@ On GitHub Pages, choose **Continue on GitHub**. Submit the prefilled public issu
 
 ## Add notes
 
-Choose **Add notes** next to your signup. After the first meeting, open the paper on the schedule and choose **Edit note**. Uncheck **Pre-meeting note**, then enter your name, summary and reflections. If there is no signup, use **Write a note**. Check the date, author and citation.
+Choose **Add notes** next to your signup. After the first meeting, open the paper on the schedule and choose **Edit note**. Uncheck **Pre-meeting note**, then enter your name and fill in **Summary** and **My thoughts**. If there is no signup, use **Write a note**. Check the date, author and citation.
 
 ## What to write
 
@@ -17,7 +17,7 @@ One or two sentences per section are plenty. No figures or slides needed.
 **Summary**  
 What did the authors ask, and what did they find or propose?
 
-**Reflections**  
+**My thoughts**  
 What surprised you? Try one calculation, a concern about an assumption, or a connection to your own work.
 
 ## Sharing your note
