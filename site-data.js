@@ -3,8 +3,8 @@ window.SITE_CONTENT = {
     "organizer": "Jongwoo Choi",
     "website": "https://jwchoi-lab.github.io/",
     "email": "jchoi@hsph.harvard.edu",
-    "duration": "75 min",
-    "format": "In person & online",
+    "duration": "60 min",
+    "format": "Hybrid",
     "timeZone": "America/New_York",
     "schedule": "Choose a Monday on the schedule to present a paper.",
     "repo": "",
@@ -43,7 +43,6 @@ window.SITE_CONTENT = {
       "journal": "ICML",
       "year": 2025,
       "url": "https://proceedings.mlr.press/v267/capstick25a.html",
-      "hint": "In Section 2.2, take two prompts that suggest different normal priors for the same regression coefficient. Give each prior equal weight and update with one observation. Do the two components still have equal weight in the posterior?",
       "topic": "Bayesian Statistics & AI"
     },
     {
@@ -53,7 +52,6 @@ window.SITE_CONTENT = {
       "journal": "Preprint",
       "year": 2026,
       "url": "https://alessandrozito.github.io/web/files/ParmigianiZito_DecisionTheory_agenticAI.pdf",
-      "hint": "Start with Section 4.4 and equation (9). Hold the posterior fixed and derive the optimal action when underestimation costs nine times as much as overestimation. Which differences between agents come from their models, and which come from their choices of loss?",
       "topic": "Bayesian Statistics & AI"
     },
     {
@@ -63,7 +61,6 @@ window.SITE_CONTENT = {
       "journal": "Canadian Journal of Statistics",
       "year": 2026,
       "doi": "10.1002/cjs.70092",
-      "hint": "Optional discussion essay. Dunson compares fine-tuning with borrowing information across groups. Where does that analogy break down when you need an uncertainty interval for a new group?",
       "topic": "Bayesian Statistics & AI"
     },
     {
