@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>The Weekly Posterior · Bayesian Statistics Reading Group</title>
+  <meta name="description" content="A weekly Bayesian statistics reading group. Read meeting notes and explore papers by topic.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&amp;family=EB+Garamond:ital,wght@0,400;0,500;0,550;0,600;1,400;1,500&amp;display=swap">
+  <link rel="stylesheet" href="./style.css">
+  <script>if(location.protocol==="file:")window.OFFLINE_MEETINGS={"2027-01-25-holdout": {"id": "2027-01-25-holdout", "date": "2027-01-25", "time": "", "by": "ChatGPT", "preReading": true, "presenter": "", "paper": "holdout", "summary": "A holdout predictive check (HPC) compares a statistic on held-out data with the same statistic on posterior predictive draws. Theorem 1 gives conditions for HPC p-values to be asymptotically uniform when the model is correct.", "note": "In Figure 3, a Gaussian model fitted to Cauchy data easily reproduces the sample mean it just saw, so the usual posterior predictive p-value stays near 0.5. What surprised me is how well that same statistic exposes the heavy tails on fresh data. The mean of 1,000 independent Cauchy draws has the same distribution as the mean of just 10."}};</script>
+  <script defer src="./site-data.js"></script>
+  <script defer src="./workspace.js"></script>
+  <script defer src="./records.js"></script>
+  <script defer src="./editor.js"></script>
+  <script defer src="./community.js"></script>
+  <script defer src="./manage.js"></script>
+  <script defer src="./schedule.js"></script>
+  <script defer src="./site.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="brand" href="#home"><img src="./assets/mark.svg" width="44" height="34" alt="">The Weekly Posterior</a>
+      <nav aria-label="Main" id="nav">
+        <a href="#home">Home</a><a href="#notes">Meeting notes</a><a href="#schedule">Schedule</a><a href="#readings">Reading list</a><a href="#people">People</a><a href="#about">About</a>
+      </nav>
+      <div class="tools">
+        <button id="search" aria-label="Search notes, papers and meetings" title="Search (Ctrl or Cmd + K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
+        <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div id="draft-status" hidden></div>
+  <main id="main" class="wrap" tabindex="-1">
+    <noscript><h1>The Weekly Posterior</h1><p>We’re a weekly Bayesian statistics reading group. Enable JavaScript to explore our notes and reading list, or contact <a href="https://jwchoi-lab.github.io/">Jongwoo Choi</a>.</p></noscript>
+  </main>
+  <footer class="wrap" id="footer"></footer>
+  <dialog id="search-modal" aria-labelledby="search-title">
+    <div class="modal-top"><h2 id="search-title">Search the group</h2><button class="icon" aria-label="Close search" id="close-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+    <input type="search" id="query" placeholder="Try “prior”, “MCMC” or an author’s name" aria-label="Search the whole site" autocomplete="off">
+    <div id="results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>
