@@ -1,0 +1,7 @@
+title: The Weekly Posterior
+exclude:
+  - README.md
+  - CONTRIBUTING.md
+  - CHANGELOG.md
+  - "*.zip"
+
