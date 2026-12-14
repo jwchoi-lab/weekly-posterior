@@ -1,9 +1,8 @@
 // The organizer approves submissions before they become public.
-window.makeCommunity=function({main,notes,g,h,plain,day,byId:el,top,ext,contact}){
+window.makeCommunity=function({main,g,h,plain,day,byId:el,top,ext,contact}){
   const W=window.Workspace, R=window.Records, data=W.current;
   const clean=s=>typeof s==='string'?s.trim():'';
   const text=id=>clean(el(id)?.value);
-  const norm=s=>s.trim().toLowerCase();
   const label=t=>t==='suggestion'?'Reading suggestion':'Comment';
   const isCoOrganizer=p=>/^co[- ]?organizer$/i.test(clean(p.role));
   const organizers=[{name:g.organizer,website:g.website,role:'Organizer'},...data.people.filter(isCoOrganizer)];
@@ -12,14 +11,9 @@ window.makeCommunity=function({main,notes,g,h,plain,day,byId:el,top,ext,contact}
   function people(){
     main.innerHTML=`<article class="prose profiles">
       <h1>People</h1>
-      <ul class="roster" role="list">${roster.map(person=>{
-        const written=notes.filter(n=>norm(n.by)===norm(person.name));
-        return `<li>
-          <div class="person"><span>${personLink(person)}</span><span>${h(person.role||'Reader')}</span></div>
-          ${written.length?`<details class="person-notes"><summary>${written.length} ${written.length===1?'note':'notes'}</summary>
-            ${written.map(row=>`<a href="#notes/${row.id}">${h(R.resolve(row).title)} <time datetime="${row.date}">${day(row.date)}</time></a>`).join('')}</details>`:''}
-        </li>`;
-      }).join('')}</ul>
+      <ul class="roster" role="list">${roster.map(person=>`
+        <li><div class="person"><span>${personLink(person)}</span><span>${h(person.role||'Reader')}</span></div></li>
+      `).join('')}</ul>
     </article>`;
   }
   const entry=x=>'<article class="contribution">'+(x.title?'<h3>'+ext(x.url,x.title)+'</h3>':'')+
