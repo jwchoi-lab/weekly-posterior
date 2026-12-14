@@ -12,7 +12,6 @@ const pathId = v => encodeURIComponent(v);
 const day = date => date ? new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
 const paths={
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m4 0h3m-9 3h2"/>',
-  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1m0-15a3 3 0 0 1 0 6m2 3q4 1 4 6"/>',
   down:'<path d="m6.5 9 5.5 5.5L17.5 9"/>',
   copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/>',
   saved:'<path d="m5 11 5 5 9-10"/>',
@@ -20,7 +19,6 @@ const paths={
 const icon = k => `<svg class="sym" aria-hidden="true" viewBox="0 0 24 24">${paths[k]}</svg>`;
 const contact='mailto:'+h(g.email);
 const separator = '<span class="dot" aria-hidden="true">·</span>';
-const info = () => `<div class="facts"><span>${icon('calendar')} Weekly, ${h(g.duration)}</span><span>${icon('users')} ${h(g.format)}</span></div>`;
 const top = (title,detail) => `<header class="page-top"><h1>${h(title)}</h1><p>${detail}</p></header>`;
 function breadcrumb(section,name){
   return `<div class="crumb"><a href="#${section}">${h(name)}</a>
