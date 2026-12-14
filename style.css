@@ -79,7 +79,6 @@ select:hover,input:hover{border-color:#9cb1d5}
 .recent h2{padding-bottom:14px;border-bottom:1px solid var(--line)}
 footer{border-top:1px solid var(--line);font-size:.9rem;margin-top:80px;padding:25px 0 38px;color:var(--mute)}
 footer>span{color:var(--ink);font:500 1.23rem var(--serif)}
-footer>span small{display:block;margin-top:4px;color:var(--mute);font:400 .78rem/1.5 var(--sans)}
 .page-top{padding:56px 0 33px;border-bottom:1px solid var(--line)}
 .page-top p{font-size:1.12rem;max-width:720px;margin-top:14px}
 .prose,.read-flex{max-width:770px;margin:0 auto}
@@ -98,7 +97,8 @@ footer>span small{display:block;margin-top:4px;color:var(--mute);font:400 .78rem
 .prose.about p{max-width:62ch}
 .blogroll ul{margin:0;padding:0;list-style:none;font-size:1rem;line-height:1.8}
 .blogroll a{display:inline-block}
-.prose.about .organizer-link{margin-top:32px}
+.prose.about .site-credit{margin-top:32px;color:var(--mute);font-size:.81rem;line-height:1.5}
+.prose.about .organizer-link{margin-top:10px}
 .note-tools{display:flex;gap:18px;align-items:center;font-size:.9rem}
 .filters{padding-top:28px}
 input[type=search]{border-radius:6px;border:1px solid #ccd7e8;background:white;width:100%;min-width:0;padding:10px 14px;min-height:44px;line-height:1.4}
