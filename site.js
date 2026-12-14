@@ -34,7 +34,7 @@ const archive=await R.read();
 const {notes,upcoming,error,live}=archive;
 const norm=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').replace(/[’']/g,'').toLowerCase().trim();
 const match=(s,q)=>norm(q).split(/\s+/).every(t=>norm(s).includes(t));
-const person=row=>row.preReading?'Pre-meeting note':h(row.by);
+const person=row=>row.presenterNote?h(row.presenter):row.preReading?'Pre-meeting note':h(row.by);
 const paperInfo=p=>`${h(p.authors)} ${separator} <em>${h(p.journal)}</em> (${p.year})`;
 const ext=(url,label)=>`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`;
 const refs=p=>p.url?ext(p.url,'Paper'):ext('https://scholar.google.com/scholar?q='+encodeURIComponent(p.title),'Find paper');
@@ -65,7 +65,7 @@ const dateLine=row=>`<time datetime="${row.date}">${day(row.date)}</time>${row.t
 const options=(items,selected)=>items.map(t=>`<option ${selected===t?'selected':''}>${h(t)}</option>`).join('');
 const select=(id,aria,items,selected)=>`<label class="selectbox"><select id="${id}" aria-label="${aria}">${options(items,selected)}</select>${icon('down')}</label>`;
 const warn=error?`<p role="alert" class="warning">${h(error)}</p>`:'';
-const noteText=row=>[row.by,row.date,day(row.date),row.summary,row.note,...Object.values(R.resolve(row))].join(' ');
+const noteText=row=>[row.by,row.date,day(row.date),row.summary,row.note,row.presenter,row.presenterNote?.summary,row.presenterNote?.note,...Object.values(R.resolve(row))].join(' ');
 const plain=s=>h(s).replace(/\n/g,'<br>');
 const clip=(s,len)=>s.length>len?s.slice(0,len).replace(/\s+\S*$/,'')+'…':s;
 function entry(row){
@@ -74,7 +74,7 @@ function entry(row){
     <div class="byline"><time datetime="${row.date}">${day(row.date)}</time><span>${person(row)}</span></div>
     <div class="entry-copy"><h3><a href="${href}">${h(p.title)}</a></h3>
     <div class="authors">${paperInfo(p)}</div>
-    <p>${h(clip(row.summary||row.note,230))}</p>
+    <p>${h(clip(row.presenterNote?.summary||row.summary||row.note,230))}</p>
     <div class="entry-end">${topicLink(p.topic)}${separator}${ext(p.url,'Paper')}</div></div>
   </article>`;
 }
@@ -141,6 +141,9 @@ function recordPage(r){
   const p=R.resolve(r);
   main.innerHTML=`<article class="prose">${r.note?breadcrumb('notes','Meeting notes',r.id):breadcrumb('schedule','Schedule')}
   ${meetingMarkup(r)}
+  ${r.presenterNote?`<section class="note-body"><div class="reading-meta">Notes by ${h(r.presenter)}</div>
+    <h2>Summary</h2><p>${plain(r.presenterNote.summary)}</p><h2>My thoughts</h2><p>${plain(r.presenterNote.note)}</p></section>`:''}
+  ${r.preReading&&W.canPresent(r)?`<div class="endlinks"><a href="#present/${r.id}">${W.admin?'Presenter note':r.presenterNote?'Edit my note':'Add my note'}</a></div>`:''}
   ${r.note?'<div id="comments"></div>':`<div class="endlinks">${W.canEdit(r)?`<a href="#edit/${r.id}">Add meeting notes</a>`:""}${W.admin?`<a href="#plan/${r.id}">Edit meeting</a>`:""}<a href="#schedule">View schedule</a></div>`}
   </article>`;
   if(r.note)community.comments(r);
@@ -247,7 +250,7 @@ document.addEventListener('click',async e=>{
   if(link?.hash&&link.href===location.href&&!e.metaKey&&!e.ctrlKey) window.scrollTo(0,0);
   if(link?.classList.contains('skip')){e.preventDefault();main.focus();return}
   const copy=target.closest('.copy');
-  if(copy){
+  if(copy&&!location.hash.startsWith('#private-note/')){
     try{
       await navigator.clipboard.writeText(location.href);
       copy.innerHTML=icon('saved')+'Copied';
@@ -273,10 +276,20 @@ function render(){
   else if(tab==='readings'&&paper)paperPage(paper);
   else if(tab==='readings'&&!part)readingList();
   else if(tab==='topic'&&(topics.includes(key)||oldTopics.has(key))){active='readings';readingList(topics.includes(key)?key:oldTopics.get(key))}
+  else if(tab==='present'&&row){
+    active='notes';
+    window.noteEditor({main,item:row,asPresenter:true,h,byId});
+  }
   else if(['write','edit','plan'].includes(tab)&&(!key||paper||row)){
     active=tab==='plan'?'schedule':'notes';
-    const existing=row?row:(paper&&!R.find(key)?{custom:paper,date:R.today()}:undefined);
-    window.noteEditor({main,item:existing,preset:paper?.id||row?.paper,h,byId,scheduled:tab==='plan'&&!row?.note});
+    const mine=tab==='write'&&paper&&!W.admin?live.filter(m=>m.paper===paper.id&&W.canPresent(m)):[];
+    if(mine.length===1){
+      history.replaceState(null,'','#present/'+mine[0].id);
+      window.noteEditor({main,item:mine[0],asPresenter:true,h,byId});
+    }else{
+      const existing=row?row:(paper&&!R.find(key)?{custom:paper,date:R.today()}:undefined);
+      window.noteEditor({main,item:existing,preset:paper?.id||row?.paper,h,byId,scheduled:tab==='plan'&&!row?.note});
+    }
   }
   else if(tab==='people')community.people();
   else if(tab==='suggestions'){active='readings';community.suggestions()}
@@ -294,7 +307,21 @@ function render(){
   main.focus({preventScroll:true});
 }
 byId('footer').innerHTML=`<span>The Weekly Posterior</span><div>${W.admin?'<a href="#manage">Manage site</a>':""}<a href="${contact('The Weekly Posterior')}">Contact</a></div>`;
-window.addEventListener('hashchange',render);
+async function navigate(link){
+  // Check stored links before opening the editor, including after a replacement.
+  if(!link&&!W.admin){
+    const [tab,key]=location.hash.slice(1).split('/');
+    let id=['present','edit'].includes(tab)?key:null;
+    if(tab==='write'&&key){
+      const mine=live.filter(m=>m.paper===key&&W.canPresent(m));
+      if(mine.length===1)id=mine[0].id;
+    }
+    if(id&&W.noteKey(id))link={id,token:W.noteKey(id)};
+  }
+  if(link&&!await W.openLink(link))return;
+  render();
+}
+window.addEventListener('hashchange',()=>navigate(W.takeLink()));
 // Refresh availability without interrupting an editor.
 let checking=false;
 async function checkForUpdates(){
@@ -310,5 +337,7 @@ async function checkForUpdates(){
 window.addEventListener('focus',checkForUpdates);
 window.addEventListener('hashchange',()=>{if(location.hash==='#schedule')checkForUpdates()});
 setInterval(()=>{if(location.hash==='#schedule')checkForUpdates()},30000);
-render();
+const initialLink=W.initialLink;
+delete W.initialLink;
+await navigate(initialLink||W.takeLink());
 })();

@@ -76,7 +76,8 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
     panel('papers','Reading list','<div id="list-papers"></div>')+
     panel('meetings','Meetings &amp; notes','<div class="management-list">'+
       [...live].sort((a,b)=>b.date.localeCompare(a.date)).map(r=>'<div class="management-row"><span>'+r.date+' · '+h(R.resolve(r).title)+'</span>'+
-      '<a href="#edit/'+r.id+'">'+(r.note?'Edit note':'Add notes')+'</a>'+(r.note?'':'<a href="#plan/'+r.id+'">Edit meeting</a>')+'</div>').join('')+'</div>')+
+      '<a href="#edit/'+r.id+'">'+(r.note?'Edit note':'Add notes')+'</a>'+(r.note?'':'<a href="#plan/'+r.id+'">Edit meeting</a>')+
+      (r.preReading&&r.presenter?'<a href="#present/'+r.id+'">Presenter note</a>':'')+'</div>').join('')+'</div>')+
     panel('people','People','<div id="list-people"></div>')+
     panel('group','Home, About &amp; contact','<form id="group-form" class="control-set">'+fields([...basics,...host],g,'group-')+
       '<p id="group-error" role="alert"></p><button id="save-group" class="primary">Save changes</button></form>')+

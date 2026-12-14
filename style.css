@@ -378,6 +378,11 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);flex:none}
 #signup form{gap:18px}
 #signup .actions{margin-top:0;gap:12px}
 #signup .help{margin-top:0}
+.signup-confirm,.private-tools{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.private-tools{margin-top:30px;padding-top:20px;border-top:1px solid var(--line)}
+.private-tools .text-link{color:var(--blue)}
+#copy-status{align-self:center;font-size:.9rem;color:var(--mute)}
+#copy-manually{margin-top:12px}
 #signup .fixed-paper{font:500 1.32rem/1.2 var(--serif);color:var(--ink)}
 #signup fieldset{padding:0;border:0}
 @media(max-width:670px){

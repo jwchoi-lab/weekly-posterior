@@ -54,6 +54,9 @@ window.loadRecords=() => {
     if(raw.preReading===true&&item.note){
       item.preReading=true;
       item.presenter=text(raw.presenter);
+      if(item.presenter&&text(raw.presenterNote?.note)){
+        item.presenterNote={summary:text(raw.presenterNote.summary),note:text(raw.presenterNote.note)};
+      }
     }
     return item;
   }
