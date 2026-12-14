@@ -199,7 +199,9 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
           const p=(await response.json()).message;
           if(el('edit-doi')!==input)return;
           const a=(p.author||[]).map(x=>x.family||x.name).filter(Boolean);
-          const found={title:p.title?.[0],journal:p['container-title']?.[0],authors:a.length>3?a[0]+' et al.':a.join(' & '),year:(p['published-print']||p.published||p.issued)?.['date-parts']?.[0]?.[0]};
+          const names=a.length<3?a.join(' & '):a.slice(0,-1).join(', ')+' & '+a.at(-1);
+          const authors=names.length>el('edit-authors').maxLength?a[0]+' et al.':names;
+          const found={title:p.title?.[0],journal:p['container-title']?.[0],authors,year:(p['published-print']||p.published||p.issued)?.['date-parts']?.[0]?.[0]};
           for(const k in found)if(found[k]&&!el('edit-'+k).value)el('edit-'+k).value=found[k];
           err.textContent='Check the citation and choose or type a topic.';
         }catch{err.textContent='Could not find that DOI. You can still enter the details manually.'}

@@ -36,6 +36,12 @@ const norm=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').replace(/[’']/g
 const match=(s,q)=>norm(q).split(/\s+/).every(t=>norm(s).includes(t));
 const person=row=>row.presenterNote?row.presenter:row.preReading?'':row.by;
 const paperInfo=p=>`${h(p.authors)} ${separator} <em>${h(p.journal)}</em> (${p.year})`;
+function listAuthors(authors){
+  if(/\bet\s+al\.?$/i.test(authors))return authors;
+  const names=authors.split(/[,;&]|\s+and\s+/i).map(s=>s.trim()).filter(Boolean);
+  return names.length>3?names[0]+' et al.':authors;
+}
+const paperSearchText=p=>[...Object.values(p),listAuthors(p.authors),'('+p.year+')'].join(' ');
 const ext=(url,label)=>`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`;
 const refs=p=>p.url?ext(p.url,'Paper'):ext('https://scholar.google.com/scholar?q='+encodeURIComponent(p.title),'Find paper');
 const allPapers=[...R.shelf];
@@ -158,7 +164,7 @@ const board=window.presentationBoard({main,archive,h,byId,day,route,ext,contact}
 function schedule(){board.show()}
 function citations(papers){
   return `<ul class="citations" role="list">${papers.map(p=>`<li>
-    <span>${h(p.authors)} (${p.year}).</span>
+    <span>${h(listAuthors(p.authors))} (${p.year}).</span>
     <a href="#readings/${p.id}">${h(p.title)}</a>.
     <em>${h(p.journal)}</em>${W.admin?` <a class="edit-row" href="#manage/paper-${p.id}">Edit</a>`:""}
   </li>`).join('')}</ul>`;
@@ -173,7 +179,7 @@ function readingList(topic){
   </article>`;
   const field=byId('paper-query'),sel=byId('paper-tag');
   function show(){
-    const list=allPapers.filter(p=>match(Object.values(p).join(' '),field.value));
+    const list=allPapers.filter(p=>match(paperSearchText(p),field.value));
     const filter=sel.selectedIndex>0?sel.value:'';
     byId('papers').innerHTML=R.paperGroups(list,filter).map(([t,group])=>
       `<section class="paper-group"><h2>${h(t)}</h2>${citations(group)}</section>`
@@ -218,7 +224,7 @@ function showResults(){
   const hay=[
     ...community.searchItems(),
     ...allRecords.map(r=>[day(r.date)+' · '+(r.note?'Note':'Meeting'),R.resolve(r).title,route(r),noteText(r)]),
-    ...allPapers.map(p=>[p.journal+' · '+p.year,p.title,'readings/'+p.id,Object.values(p).join(' ')])
+    ...allPapers.map(p=>[p.journal+' · '+p.year,p.title,'readings/'+p.id,paperSearchText(p)])
   ];
   const found=query.value.trim()?hay.filter(x=>match(x.join(' '),query.value)):hay.slice(0,5);
   byId('results').innerHTML=found.map(([type,title,url])=>`<a href="#${url}"><span class="label">${h(type)}</span>${h(title)}</a>`).join('')||'<p>No results. Try another paper, topic or author.</p>';
