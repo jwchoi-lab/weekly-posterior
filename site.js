@@ -34,6 +34,14 @@ const paperInfo=p=>`${h(p.authors)} ${separator} <em>${h(p.journal)}</em> (${p.y
 function listAuthors(authors){
   if(/\bet\s+al\.?$/i.test(authors))return authors;
   const names=authors.split(/[,;&]|\s+and\s+/i).map(s=>s.trim()).filter(Boolean);
+  if(names.length===1){
+    // The editor accepts full names as well as surnames imported by DOI.
+    const parts=names[0].split(/\s+/);
+    if(parts.length>1&&/^(?:Jr\.?|Sr\.?|II|III|IV)$/i.test(parts.at(-1)))parts.pop();
+    let start=parts.length-1;
+    while(start>0&&/^(?:da|de|del|della|den|der|di|dos|du|la|le|van|von)$/i.test(parts[start-1]))start--;
+    return parts.slice(start).join(' ');
+  }
   return names.length>=3?names[0]+' et al.':authors;
 }
 const paperSearchText=p=>[...Object.values(p),listAuthors(p.authors),'('+p.year+')'].join(' ');
