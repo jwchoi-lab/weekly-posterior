@@ -103,11 +103,9 @@ function indexTopics(){
 }
 function home(){
   main.innerHTML=`<div class="hero">
-    <div class="hero-copy"><h1>The Weekly <em>Posterior</em></h1>
-      <p>${h(g.intro)}</p>
-      ${info()}
-    </div>
-    <img class="engraving" src="./assets/book.webp" alt="" width="1816" height="866">
+    <h1>The Weekly <em>Posterior</em></h1>
+    <p>${h(g.intro)}</p>
+    ${info()}
   </div>
   ${warn}<div class="split">
     <section class="feed"><div class="bar"><h2>Meeting notes</h2>${pen}</div>

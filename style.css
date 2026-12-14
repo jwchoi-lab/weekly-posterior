@@ -42,16 +42,14 @@ h1 a:hover,h2 a:hover,h3 a:hover,.entry:hover h3 a,.week:hover h2 a{color:var(--
 .tools svg{width:21px;height:21px}
 .tools #menu{display:none}
 #main{outline:none;min-height:70vh}
-.hero{display:grid;grid-template-columns:63% 33%;justify-content:space-between;align-items:center;padding:36px 0 38px;border-bottom:1px solid #ced9ea}
-.hero-copy{padding-bottom:3px}
+.hero{padding:36px 0 38px;border-bottom:1px solid #ced9ea}
 .hero h1{font-size:clamp(2.8rem,4.8vw,4.15rem);letter-spacing:-.042em;line-height:1.09;font-weight:500}
 .hero h1 em{color:#305bb4;font-weight:400;letter-spacing:-.045em}
-.hero p{font-size:clamp(1.05rem,1.36vw,1.19rem);max-width:570px;line-height:1.62;margin:14px 0 20px}
+.hero p{font-size:clamp(1.05rem,1.36vw,1.19rem);text-wrap:balance;line-height:1.62;margin:14px 0 20px}
 .facts{flex-wrap:wrap;gap:9px 21px;font-size:.91rem;color:#415270}
 .facts span{gap:8px;white-space:nowrap}
 .facts svg,.recent svg,.upcoming h2 svg,.outlink svg,.reading-line svg,.math svg:first-child{color:var(--blue)}
 .facts svg{width:18px;height:18px}
-.engraving{width:100%}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 31%;gap:6.1%;padding-top:34px;align-items:start}
 .bar,.crumb,.filters,.modal-top,footer{justify-content:space-between;gap:1rem}
 .bar{padding-bottom:17px;border-bottom:1px solid var(--line)}
@@ -210,7 +208,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);flex:none}
  #nav.active{display:block}
  #nav a{height:46px;font-size:.89rem}
  #nav a[aria-current]:after{display:none}
- .hero{padding:32px 0;grid-template-columns:64% 34%}
+ .hero{padding:32px 0}
  .hero p{font-size:1.04rem;margin:12px 0 18px}
  .hero h1{font-size:5.65vw}
  .upcoming h2,.recent h2{font-size:1.47rem}.upcoming h3{font-size:1.4rem}
@@ -230,12 +228,11 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);flex:none}
  .filters{gap:10px}
 }
 @media(max-width:640px){
- .hero{display:block;text-align:left;padding:30px 0 26px}
+ .hero{padding:30px 0 26px}
  .hero h1{font-size:clamp(1.88rem,9.35vw,3.35rem)}
  .hero p{font-size:1.01rem;margin:12px 0 16px;line-height:1.5}
  .hero .facts{font-size:.87rem;gap:6px 16px}
  .hero .facts span:last-child{display:none}
- .engraving{display:none}
  .brand{font-size:1.24rem;gap:8px}.brand img{width:35px}.mast-inner{height:60px}
  .tools{margin-right:-8px;gap:0}
  .bar h2{font-size:1.66rem}
@@ -281,7 +278,6 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);flex:none}
 #nav{gap:clamp(15px,1.9vw,30px)}
 .hero .facts span:last-child{display:inline-flex}
 .hero .facts{flex-wrap:wrap}
-.hero p{max-width:600px}
 .recent>.text-link{margin-top:15px}
 .prose .note-body h2,.prose .comments h2{font-size:1.72rem;margin-top:26px}
 .prose .note-body p{font-size:1.12rem;line-height:1.72}
