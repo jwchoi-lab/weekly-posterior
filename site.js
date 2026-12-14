@@ -43,16 +43,17 @@ for(const r of live){
   if(r.custom&&!allPapers.find(p=>p.url===r.custom.url))allPapers.push({...r.custom,id:'added-'+r.id});
 }
 const getPaper=id=>R.find(id)||allPapers.find(p=>p.id===id);
-const topics=R.topicNames(allPapers.map(p=>p.topic));
+const topics=R.allTopics(allPapers);
 // Keep older topic bookmarks pointing to the closest current subject.
 const oldTopics=new Map([
-  ['Foundations','Predictive Inference'],['Modeling','Shrinkage & Variable Selection'],
+  ['Foundations','Predictive Inference'],['Modeling','Priors & Regularization'],
+  ['Bayesian Experimental Design & Active Learning','Experimental Design & Active Learning'],
   ['Model Evaluation','Model Criticism & Selection'],['Computation','Bayesian Computation'],
   ['Theory','Asymptotic Theory'],['Posterior theory','Asymptotic Theory'],
   ['Posterior Asymptotics','Asymptotic Theory'],
   ['Model checking & comparison','Model Criticism & Selection'],
   ['Generalized Bayes & robustness','Generalized Bayes & Robustness'],
-  ['Priors & shrinkage','Shrinkage & Variable Selection'],
+  ['Priors & shrinkage','Priors & Regularization'],['Shrinkage & Variable Selection','Priors & Regularization'],
   ['Monte Carlo & approximation','Bayesian Computation'],
   ['Nonparametrics & prediction','Bayesian Nonparametrics']
 ]);
@@ -91,7 +92,7 @@ function nextMeeting(){
 }
 function indexTopics(){
   return `<section class="recent"><h2>${icon('book')}Reading list</h2>
-    ${topics.map(topic=>`<a class="topic-row" href="#topic/${pathId(topic)}">${h(topic)}<span>${allPapers.filter(p=>p.topic===topic).length}</span></a>`).join('')}
+    ${topics.map(topic=>`<a class="topic-row" href="#topic/${pathId(topic)}">${h(topic)}<span>${allPapers.filter(p=>R.hasTopic(p,topic)).length}</span></a>`).join('')}
     <a class="text-link" href="#suggestions">Suggest a paper</a></section>`;
 }
 function home(){
@@ -115,12 +116,12 @@ function noteArchive(){
     <div class="split"><section class="feed">
     ${notes.length?`<div class="filters">
       <input id="filter-notes" type="search" aria-label="Filter meeting notes" placeholder="Search by paper, member or date">
-      ${select('tag','Topic',['All topics',...R.topicNames(notes.map(n=>R.resolve(n).topic))])}
+      ${select('tag','Topic',['All topics',...R.allTopics(notes.map(R.resolve))])}
     </div>`:''}
     <div id="entries" aria-live="polite"></div></section>
     <aside>${nextMeeting()}${indexTopics()}</aside></div>`;
   const draw=()=>{
-    const filtered=notes.filter(n=>(!byId('tag').selectedIndex||R.resolve(n).topic===byId('tag').value)&&match(noteText(n),byId('filter-notes').value));
+    const filtered=notes.filter(n=>(!byId('tag').selectedIndex||R.hasTopic(R.resolve(n),byId('tag').value))&&match(noteText(n),byId('filter-notes').value));
     byId('entries').innerHTML=filtered.length?filtered.map(entry).join(''):notes.length?'<p class="empty">No notes match. Try a different topic or shorter search.</p>':empty();
   };
   for(const id of ['filter-notes','tag'])byId(id)?.addEventListener('input',draw);
@@ -161,7 +162,7 @@ function citations(papers){
 }
 function readingList(topic){
   main.innerHTML=`<article class="library">
-    <div class="bar"><h1>Reading list</h1><div class="row-actions">${W.admin?'<a class="primary" href="#manage/add">Add paper</a><a href="#manage/papers">Manage list</a>':""}<a class="text-link" href="#suggestions">Suggest a paper</a></div></div>
+    <div class="bar"><h1>Reading list</h1><div class="row-actions">${W.admin?'<a class="primary" href="#manage/add">Add paper</a><a id="manage-papers" href="#manage/papers">Manage list</a>':""}<a class="text-link" href="#suggestions">Suggest a paper</a></div></div>
     <div class="filters">
       <input type="search" id="paper-query" aria-label="Find a paper" placeholder="Search by title, author, journal or year">
       ${select('paper-tag','Filter by topic',['All topics',...topics],topic)}
@@ -169,11 +170,13 @@ function readingList(topic){
   </article>`;
   const field=byId('paper-query'),sel=byId('paper-tag');
   function show(){
-    const list=allPapers.filter(p=>(!sel.selectedIndex||p.topic===sel.value)&&match(Object.values(p).join(' '),field.value));
-    byId('papers').innerHTML=topics.map(t=>{
-      const group=list.filter(p=>p.topic===t);
-      return group.length?`<section class="paper-group"><h2>${h(t)}</h2>${citations(group)}</section>`:'';
-    }).join('')||'<p class="empty">No results. Try another topic or a shorter search.</p>';
+    const list=allPapers.filter(p=>match(Object.values(p).join(' '),field.value));
+    const filter=sel.selectedIndex>0?sel.value:'';
+    byId('papers').innerHTML=R.paperGroups(list,filter).map(([t,group])=>
+      `<section class="paper-group"><h2>${h(t)}</h2>${citations(group)}</section>`
+    ).join('')||'<p class="empty">No results. Try another topic or a shorter search.</p>';
+    const manage=byId('manage-papers');
+    if(manage)manage.href='#manage/papers'+(filter?'/'+pathId(filter):'');
   }
   field.oninput=show;sel.onchange=()=>{
     history.replaceState(null,'',sel.selectedIndex?'#topic/'+pathId(sel.value):'#readings');
@@ -181,11 +184,12 @@ function readingList(topic){
   };show();
 }
 function paperPage(p){
-  const others=allPapers.filter(z=>p.topic===z.topic&&p.id!==z.id);
+  const others=allPapers.filter(z=>p.id!==z.id&&(R.hasTopic(z,p.topic)||R.hasTopic(p,z.topic)));
   const related=allRecords.filter(n=>n.note&&n.paper===p.id);
   main.innerHTML=`<article class="prose">
     ${breadcrumb('readings','Reading list')}${topicLink(p.topic)}
     <h1>${h(p.title)}</h1><div class="authors">${paperInfo(p)}</div>
+    ${p.relatedTopics?.length?`<div class="also-topics">Related topics &nbsp; ${R.topicNames(p.relatedTopics).map(topicLink).join(' · ')}</div>`:''}
     <div class="reading-line">${refs(p)}${W.admin?`<a href="#manage/paper-${p.id}">Edit paper</a>`:""}</div>
     <div class="endlinks"><a href="#write/${p.id}">Write a note</a><a href="#schedule/paper-${p.id}">Sign up to present</a></div>
     ${related.length?'<h2>From the group</h2>'+related.map(datedRow).join(''):''}

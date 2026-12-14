@@ -3,6 +3,13 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
   if(!W.guard())return;
   const draft=W.current;
   const g=draft.group;
+  const topics=R.allTopics(draft.papers);
+  let filter='';
+  if(section==='papers'){
+    try{filter=decodeURIComponent(location.hash.split('/')[2]||'')}catch{}
+    if(!topics.includes(filter))filter='';
+  }
+  const managePath=key=>'#manage/'+key+(key==='papers'&&filter?'/'+encodeURIComponent(filter):'');
   const groups={
     people:{title:'People',singular:'reader',fields:[
       ['name','Name'],['role','Role','optional'],['website','Website','https?']
@@ -11,7 +18,7 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       ['name','Display name'],['url','Blog address','https']
     ]},
     papers:{title:'Reading list',singular:'paper',fields:[
-      ['title','Paper title'],['authors','Authors'],['journal','Journal'],['year','Year','year'],['doi','DOI or paper link'],['topic','Topic','topic']
+      ['title','Paper title'],['authors','Authors'],['journal','Journal'],['year','Year','year'],['doi','DOI or paper link'],['topic','Primary topic','topic']
     ]},
     suggestions:{title:'Reading suggestions',singular:'suggestion',fields:[
       ['title','Paper title'],['url','Paper link','https'],['by','Suggested by'],['date','Date','date'],['body','Why read it?','area']
@@ -88,25 +95,46 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
   };
   const dlg=el('item-dialog');
   const nameOf=i=>i.title||i.name||i.by+' · '+i.body;
+  function paperRows(){
+    el('manage-rows').innerHTML=R.paperGroups(draft.papers,filter).map(([name,rows])=>
+      `<section class="manage-topic"><h3>${h(name)}</h3>${rows.map(p=>rowHTML(p,draft.papers.indexOf(p))).join('')}</section>`
+    ).join('')||'<p class="help">No papers yet.</p>';
+  }
+  function rowHTML(item,i){
+    return `<div class="management-row"><span>${h(nameOf(item))}${item.archived?' <small>(unlisted)</small>':''}</span>
+      <button type="button" data-edit="${i}">Edit</button>
+      <button type="button" data-remove="${i}">Remove</button></div>`;
+  }
   function update(key){
     const items=draft[key],spec=groups[key];
     const panel=el('list-'+key);
     if(key==='papers'){
-      el('topic-list').innerHTML=R.topicNames(items.map(p=>p.topic))
+      el('topic-list').innerHTML=topics
         .map(t=>`<option value="${h(t)}"></option>`).join('');
     }
     const noComments=key==='comments'&&!notes.length;
     panel.innerHTML=`<div class="management-list">
     ${key==='people'?'<p class="help">The organizer appears first. Use the role “Co-organizer” to list someone next on People. Only a name is required.</p>':''}
-    ${key==='papers'?'<p class="help">Type a new topic to create a group. To keep a citation available for older notes, choose Edit and hide it from the reading list.</p>':''}
+    ${key==='papers'?`<div class="manage-filter">
+      <select id="manage-topic" aria-label="Filter reading list by topic">
+        <option value="">All topics</option>
+        ${topics.map(t=>`<option ${filter===t?'selected':''}>${h(t)}</option>`).join('')}
+      </select><button type="button" class="secondary" id="new-papers">Add paper</button>
+      </div><div id="manage-rows" aria-live="polite"></div>`:`
     ${noComments?'<p>Publish a meeting note before adding a comment.</p>':`<button type="button" class="secondary" id="new-${key}">Add ${spec.singular}</button>`}
-    ${items.map((item,i)=>`<div class="management-row"><span>${h(nameOf(item))}${key==='papers'&&item.archived?' <small>(unlisted)</small>':''}</span>
-      <button type="button" data-edit="${i}">Edit</button>
-      <button type="button" data-remove="${i}">Remove</button></div>`).join('')}</div>`;
+    ${items.map(rowHTML).join('')}`}</div>`;
+    if(key==='papers'){
+      paperRows();
+      el('manage-topic').onchange=e=>{
+        filter=e.target.value;
+        history.replaceState(null,'',managePath('papers'));
+        paperRows();
+      };
+    }
     panel.onclick=e=>{
       const t=e.target.closest('button');
       if(!t)return;
-      if(t.id==='new-'+key){edit(key,-1);return}
+      if(t.id==='new-'+key){edit(key,-1,key==='papers'?{topic:filter}:{});return}
       if(t.dataset.edit!==undefined){edit(key,Number(t.dataset.edit));return}
       if(t.dataset.remove===undefined)return;
       const i=Number(t.dataset.remove);
@@ -116,9 +144,32 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       if(!confirm('Remove this '+spec.singular+' from the website?'))return;
       W.send(t,el('manage-message'),async()=>{
         await W.request({action:'content',key,item:items[i],before:items[i],remove:true});
-        W.refresh('#manage/'+key,'Removed.');
+        W.refresh(managePath(key),'Removed.');
       });
     };
+  }
+  function relatedPicker(item){
+    const primary=el('edit-topic'),select=el('add-topic'),list=el('chosen-topics');
+    primary.placeholder='Choose a topic or type a new one';
+    primary.maxLength=200;
+    const chosen=new Set(item.relatedTopics||[]);
+    const same=t=>t.toLowerCase()===primary.value.trim().toLowerCase();
+    function draw(){
+      item.relatedTopics=R.topicNames([...chosen].filter(t=>!same(t)));
+      const options=topics.filter(t=>!same(t)&&!chosen.has(t));
+      select.innerHTML='<option value="">Add a topic</option>'+options.map(t=>`<option>${h(t)}</option>`).join('');
+      select.disabled=!options.length;
+      list.innerHTML=item.relatedTopics.map((t,i)=>
+        `<button type="button" data-drop="${i}" aria-label="Remove ${h(t)}">${h(t)} <span aria-hidden="true">×</span></button>`
+      ).join('');
+    }
+    select.onchange=()=>{if(select.value){chosen.add(select.value);draw()}};
+    list.onclick=e=>{
+      const button=e.target.closest('button[data-drop]');
+      if(button){chosen.delete(item.relatedTopics[Number(button.dataset.drop)]);draw();select.focus()}
+    };
+    primary.oninput=draw;
+    draw();
   }
   function edit(key,i,initial={},source){
     const spec=groups[key];
@@ -127,7 +178,9 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
     el('item-content').innerHTML=`<h2 id="item-title">${i<0?'Add':'Edit'} ${spec.singular}</h2>
       <form class="control-set" id="item-form" novalidate>
         ${fields(spec.fields,item,'edit-')}
-        ${key==='papers'?`<label class="consent"><input type="checkbox" id="edit-archived" ${item.archived?'checked':''}>Hide from the reading list</label>`:''}
+        ${key==='papers'?`<div><label for="add-topic">Related topics <small>Optional</small><select id="add-topic"></select></label>
+          <div id="chosen-topics" aria-live="polite"></div></div>
+          <label class="consent"><input type="checkbox" id="edit-archived" ${item.archived?'checked':''}>Hide from the reading list</label>`:''}
         <p role="alert" id="item-error"></p>
         <div class="actions"><button class="primary" type="submit" id="save-item">Save changes</button><button class="secondary" type="button" id="item-cancel">Cancel</button></div>
       </form>`;
@@ -136,6 +189,7 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       e.preventDefault();
       if(!values(spec.fields,'edit-',item))return;
       if(key==='papers'){
+        item.topic=topics.find(t=>t.toLowerCase()===item.topic.toLowerCase())||item.topic;
         item.doi=item.doi.replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i,'');
         const link=R.safeURL(item.doi);
         if(!link&&!/^10\.\d{4,9}\/\S+$/i.test(item.doi)){el('item-error').textContent='Use a DOI starting with 10. or an https link.';return}
@@ -147,10 +201,11 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       W.send(el('save-item'),el('item-error'),async()=>{
         const result=await W.request({action:'content',key,item,before:draft[key][i]});
         if(source)await W.request({action:'dismiss',id:source}).catch(()=>{});
-        W.refresh(section==='add'||section.startsWith('paper-')?'#readings/'+result.id:'#manage/'+key,'Changes saved and published.');
+        W.refresh(section==='add'||section.startsWith('paper-')?'#readings/'+result.id:managePath(key),'Changes saved and published.');
       });
     };
     if(key==='papers'){
+      relatedPicker(item);
       const input=el('edit-doi');
       const first=el('item-form').querySelector('label');
       const label=input.closest('label');

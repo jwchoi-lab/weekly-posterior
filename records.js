@@ -1,6 +1,6 @@
 // Validation and grouping shared between the editor, archive and schedule.
 window.loadRecords=() => {
-  const {GROUP:g,SHELF}=window;
+  const {GROUP:g,Workspace}=window;
   const text=v=>typeof v==='string'?v.trim():'';
   const safeURL=v=>{
     try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}
@@ -15,13 +15,28 @@ window.loadRecords=() => {
     breaks:{'2027-02-15':'Presidents’ Day','2027-03-15':'Spring recess'}
   };
   const inSession=d=>isDate(d)&&d>=term.first&&d<=term.last&&!term.breaks[d]&&new Date(d+'T12:00:00Z').getUTCDay()===1;
-  const catalog=SHELF.flatMap(([topic,items])=>items.map(([id,title,authors,journal,year,doi,hint,archived])=>({
-    id,title,authors,journal,year,url:safeURL(doi)||(doi?'https://doi.org/'+doi:''),hint,topic,archived
-  })));
+  const catalog=Workspace.current.papers.map(p=>({
+    ...p,url:safeURL(p.url)||(p.doi?'https://doi.org/'+p.doi:'')
+  }));
   // Sort topic labels independently of the order in which papers were added.
   const compareTopics=new Intl.Collator('en',{sensitivity:'base',numeric:true}).compare;
   const topicNames=values=>[...new Set(values.filter(Boolean))].sort(compareTopics);
-  const topics=topicNames(SHELF.map(x=>x[0]));
+  const topicsFor=p=>[p.topic,...(p.relatedTopics||[])];
+  const allTopics=papers=>topicNames(papers.flatMap(topicsFor));
+  const hasTopic=(p,topic)=>topicsFor(p).includes(topic);
+  // Browse once by primary subject. A filter also includes cross-references.
+  function paperGroups(papers,topic){
+    if(topic){
+      return [[topic,papers.filter(p=>p.topic===topic)],
+        ['Related papers',papers.filter(p=>p.topic!==topic&&hasTopic(p,topic))]].filter(([,rows])=>rows.length);
+    }
+    const groups=new Map();
+    for(const p of papers){
+      if(!groups.has(p.topic))groups.set(p.topic,[]);
+      groups.get(p.topic).push(p);
+    }
+    return [...groups].sort(([a],[b])=>compareTopics(a,b));
+  }
   // Keep older citations available to saved notes and direct links.
   const shelf=catalog.filter(p=>!p.archived);
   const choicesFor=id=>catalog.filter(p=>!p.archived||p.id===id);
@@ -62,5 +77,5 @@ window.loadRecords=() => {
     return {live,notes,upcoming,past,error};
   }
   const read=()=>collect(window.Workspace.meetings);
-  window.Records={safeURL,today,isDate,term,inSession,shelf,topics,topicNames,choicesFor,find,resolve,clean,collect,read};
+  window.Records={safeURL,today,isDate,term,inSession,shelf,topicNames,topicsFor,allTopics,hasTopic,paperGroups,choicesFor,find,resolve,clean,collect,read};
 };

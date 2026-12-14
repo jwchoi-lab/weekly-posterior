@@ -66,12 +66,6 @@
       W.admin=snapshot.admin===true&&!pages;
       W.signedIn=snapshot.signedIn===true&&!pages;
       window.GROUP=W.current.group;
-      const catalog=new Map();
-      for(const p of W.current.papers){
-        if(!catalog.has(p.topic))catalog.set(p.topic,[]);
-        catalog.get(p.topic).push([p.id,p.title,p.authors,p.journal,p.year,p.doi||p.url,null,p.archived===true]);
-      }
-      window.SHELF=Array.from(catalog.entries());
       return true;
     }catch{
       if(pages){location.replace(hosted+'/'+location.hash);return false}
