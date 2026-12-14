@@ -83,7 +83,6 @@ function home(){
   main.innerHTML=`<div class="home-page"><div class="hero">
     <h1>The Weekly <em>Posterior</em></h1>
     <p>${h(g.intro)}</p>
-    ${info()}
   </div>
   ${warn}${nextMeeting()}</div>`;
 }
