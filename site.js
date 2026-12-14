@@ -184,7 +184,6 @@ function readingList(topic){
   };show();
 }
 function paperPage(p){
-  const others=allPapers.filter(z=>p.id!==z.id&&p.topic===z.topic);
   const related=allRecords.filter(n=>n.note&&n.paper===p.id);
   main.innerHTML=`<article class="prose">
     ${breadcrumb('readings','Reading list')}${topicLink(p.topic)}
@@ -192,7 +191,6 @@ function paperPage(p){
     <div class="reading-line">${refs(p)}${W.admin?`<a href="#manage/paper-${p.id}">Edit paper</a>`:""}</div>
     <div class="endlinks"><a href="#write/${p.id}">Write a note</a><a href="#schedule/paper-${p.id}">Sign up to present</a></div>
     ${related.length?'<h2>From the group</h2>'+related.map(datedRow).join(''):''}
-    ${others.length?'<h2>Related papers</h2>'+citations(others):''}
     </article>`;
 }
 
