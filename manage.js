@@ -74,10 +74,9 @@ window.manageSite=function({main,h,byId:el,live,key:section}){
       [...live].sort((a,b)=>b.date.localeCompare(a.date)).map(r=>'<div class="management-row"><span>'+h(r.date)+' · '+h(R.resolve(r).title)+' · '+h(r.by||'Open')+'</span>'+
       '<a href="#plan/'+r.id+'">Edit meeting</a></div>').join('')+'</div>')+
     panel('overleaf','Private notes','<div class="control-set">'+
-      '<p>Keep notes in an invite-only Overleaf project. No write-up is required.</p>'+
-      '<div class="actions"><a class="secondary" href="/api/group?overleaf=1" download>Download Overleaf project</a>'+
-      '<a href="https://www.overleaf.com/project" rel="noopener noreferrer" target="_blank">Open Overleaf</a></div>'+
-      '<p class="help">For the initial import, choose New Project → Upload Project and select the ZIP. Invite members by email under Share and keep link sharing off. This export includes earlier notes. Edits in Overleaf stay there.</p></div>')+
+      '<p>Use Share in Overleaf to invite members by email. Keep link sharing off.</p>'+
+      '<div class="actions"><a class="secondary" href="/api/group?notebook=1" rel="noopener noreferrer" target="_blank">Open private notebook</a></div>'+
+      '<p class="help"><a href="/api/group?overleaf=1" download>Original notes (.zip)</a> only includes notes from the old site. All new edits stay in Overleaf.</p></div>')+
     panel('people','People','<div id="list-people"></div>')+
     panel('group','Home, About &amp; contact','<form id="group-form" class="control-set">'+fields([...basics,...host],g,'group-')+
       '<p id="group-error" role="alert"></p><button id="save-group" class="primary">Save changes</button></form>')+
