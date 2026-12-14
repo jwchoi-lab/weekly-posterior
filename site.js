@@ -39,7 +39,7 @@ const paperInfo=p=>`${h(p.authors)} ${separator} <em>${h(p.journal)}</em> (${p.y
 function listAuthors(authors){
   if(/\bet\s+al\.?$/i.test(authors))return authors;
   const names=authors.split(/[,;&]|\s+and\s+/i).map(s=>s.trim()).filter(Boolean);
-  return names.length>3?names[0]+' et al.':authors;
+  return names.length>=3?names[0]+' et al.':authors;
 }
 const paperSearchText=p=>[...Object.values(p),listAuthors(p.authors),'('+p.year+')'].join(' ');
 const ext=(url,label)=>`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`;
