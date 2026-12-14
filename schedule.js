@@ -34,7 +34,6 @@ window.presentationBoard=function({main,archive,h,byId:el,day,route}){
       '<label>Your name<input name="name" id="presenter" autocomplete="name" maxlength="90" required autofocus></label>'+
       '<label>Meeting date<select id="slot-date" required>'+open.map(d=>'<option value="'+d+'" '+(start===d?'selected':'')+'>'+day(d)+'</option>').join('')+'</select></label>'+
       '<label>Paper<select id="slot-paper" required></select></label><p class="fixed-paper" id="choice"></p>'+
-      '<p class="help">Your name, paper and meeting date will appear on the public schedule. No write-up is required.</p>'+
       '<div class="actions"><button id="reserve-save" type="submit" class="primary">Sign up</button><button type="button" id="slot-close" class="secondary">Cancel</button></div>'+
       '<p id="reserve-error" role="alert"></p></form>';
     const date=el('slot-date'),paper=el('slot-paper'),caption=el('choice');
