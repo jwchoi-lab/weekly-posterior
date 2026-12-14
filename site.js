@@ -194,12 +194,17 @@ function paperPage(p){
 }
 
 function about(){
+  const blogs=(W.current.blogs||[]).filter(blog=>R.safeURL(blog.url));
   main.innerHTML=`<article class="prose about">
     <h1>About</h1>
     <p>${h(g.about)} Join us in person at ${h(g.venue)} or online.</p>
     <p>${h(g.welcome)}</p>
     <p>To join, email <a href="${contact()}">${h(g.organizer)}</a>.</p>
-  <p class="help"><a href="#manage">${W.admin?"Manage site":"Organizer sign-in"}</a></p>
+    ${blogs.length?`<section class="blogroll" aria-labelledby="blogs-heading">
+      <h2 id="blogs-heading">Blogs we read</h2>
+      <ul role="list">${blogs.map(blog=>`<li>${ext(blog.url,blog.name)}</li>`).join('')}</ul>
+    </section>`:''}
+    <p class="help organizer-link"><a href="#manage">${W.admin?"Manage site":"Organizer sign-in"}</a></p>
   </article>`;
 }
 const community=window.makeCommunity({main,notes,g,h,plain,day,byId,top,ext,contact});
@@ -286,7 +291,7 @@ function render(){
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
 }
-byId('footer').innerHTML=`<span>The Weekly Posterior</span><div>${W.admin?'<a href="#manage">Manage site</a>':""}<a href="${contact('The Weekly Posterior')}">Contact</a></div>`;
+byId('footer').innerHTML=`<span>The Weekly Posterior<small>Built with help from ChatGPT.</small></span><div>${W.admin?'<a href="#manage">Manage site</a>':""}<a href="${contact('The Weekly Posterior')}">Contact</a></div>`;
 window.addEventListener('hashchange',render);
 // Refresh availability without interrupting an editor.
 let checking=false;

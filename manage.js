@@ -7,6 +7,9 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
     people:{title:'People',singular:'reader',fields:[
       ['name','Name'],['role','Role','optional'],['website','Website','https?']
     ]},
+    blogs:{title:'Blogs we read',singular:'blog',fields:[
+      ['name','Display name'],['url','Blog address','https']
+    ]},
     papers:{title:'Reading list',singular:'paper',fields:[
       ['title','Paper title'],['authors','Authors'],['journal','Journal'],['year','Year','year'],['doi','DOI or paper link'],['topic','Topic','topic']
     ]},
@@ -70,6 +73,7 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
     panel('people','People','<div id="list-people"></div>')+
     panel('group','Home, About &amp; contact','<form id="group-form" class="control-set">'+fields([...basics,...host],g,'group-')+
       '<p id="group-error" role="alert"></p><button id="save-group" class="primary">Save changes</button></form>')+
+    panel('blogs','Blogs we read','<div id="list-blogs"></div>')+
     panel('comments','Comments','<div id="list-comments"></div>')+
     panel('suggestions','Published suggestions','<div id="list-suggestions"></div>')+
     '<datalist id="topic-list"></datalist><dialog id="item-dialog" aria-labelledby="item-title"><div id="item-content"></div></dialog></article>';
