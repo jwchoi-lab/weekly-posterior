@@ -202,7 +202,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);flex:none}
  .upcoming{padding:18px}
  .tools:before{margin-right:5px}.mast-inner{gap:16px}#nav a{font-size:.81rem}
 }
-@media(max-width:960px){
+@media(max-width:1020px){
  .mast-inner{height:64px;gap:0}.tools:before{display:none}.tools #menu{display:grid}
  #nav{display:none;position:absolute;top:100%;left:0;right:0;height:auto;background:white;box-shadow:0 12px 24px #1125520c;border-block:1px solid var(--line);padding:8px 5% 18px}
  #nav.active{display:block}
@@ -367,18 +367,13 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);flex:none}
 .schedule-table small{display:block;font-size:.9rem;margin-top:2px;font-weight:400;color:var(--mute)}
 .schedule-table tr:has(button[data-join]):hover{background:#f8faff}
 .schedule-table tr.break th,.schedule-table tr.break td,.schedule-table .open-paper{font-size:.93rem;color:var(--mute)}
-.schedule-table .withdraw,.schedule-table .add-notes{display:block;font-size:.89rem;min-height:28px}
+.schedule-table .withdraw,.schedule-table .edit-meeting{display:block;font-size:.89rem;min-height:28px}
 .schedule-table .withdraw{color:#954137}
 #signup{max-width:540px;padding:28px}
 #signup h2{margin:0 0 20px;font-size:1.92rem}
 #signup form{gap:18px}
 #signup .actions{margin-top:0;gap:12px}
 #signup .help{margin-top:0}
-.signup-confirm,.private-tools{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-.private-tools{margin-top:30px;padding-top:20px;border-top:1px solid var(--line)}
-.private-tools .text-link{color:var(--blue)}
-#copy-status{align-self:center;font-size:.9rem;color:var(--mute)}
-#copy-manually{margin-top:12px}
 #signup .fixed-paper{font:500 1.32rem/1.2 var(--serif);color:var(--ink)}
 #signup fieldset{padding:0;border:0}
 @media(max-width:670px){
@@ -406,7 +401,7 @@ button:disabled {cursor:wait;opacity:.65}
 .row-actions,.my-meetings{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;font:500 .96rem/1.4 var(--sans)}
 .row-actions .text-link{margin:0}
 .my-meetings{padding:18px;background:var(--pale);margin-top:18px;border-radius:6px}
-.edit-row,.schedule-table a.add-notes{font-size:.92rem;font-weight:500}
+.edit-row,.schedule-table a.edit-meeting{font-size:.92rem;font-weight:500}
 .edit-row{margin-inline-start:.4rem}
 .manage .management-row a{font-size:.95rem}
 .manage .control-set{font-size:1rem}
@@ -427,4 +422,23 @@ footer>div{display:flex;flex-wrap:wrap;gap:6px 16px}
   #signup{padding:20px}
   .editor .actions .remove{margin-left:0}
   .editor .actions a.secondary{font-size:.94rem}
+}
+
+/* Public archive */
+.discussions{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
+.discussions th,.discussions td{padding:15px 16px 15px 0;vertical-align:baseline;overflow-wrap:anywhere;line-height:1.5;border-bottom:1px solid var(--line)}
+.discussions thead th{color:var(--mute);font-size:.9rem;font-weight:500;padding-block:12px}
+.discussions th:first-child{width:23%}
+.discussions th:last-child,.discussions td:last-child{width:23%;padding-right:0}
+.discussions tbody th{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.discussions tbody th,.discussions tbody td:last-child{font-size:.94rem}
+.discussions td a{font:500 1.35rem/1.25 var(--serif);letter-spacing:-.012em}
+.schedule .discussions th:first-child{width:19%}
+@media(max-width:640px){
+ .discussions,.discussions tbody{display:block}
+ .discussions thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .discussions tbody tr{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:16px 0;border-bottom:1px solid var(--line)}
+ .discussions tbody tr th:first-child,.discussions tbody tr td{width:auto;padding:0;border:0}
+ .discussions tbody tr td:first-of-type{grid-column:1/-1;grid-row:2}
+ .discussions tbody tr td:last-child{grid-column:2;grid-row:1;text-align:right;color:var(--mute)}
 }

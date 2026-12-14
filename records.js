@@ -40,8 +40,8 @@ window.loadRecords=() => {
   function clean(raw){
     if(!raw || typeof raw!=='object')return null;
     const item={};
-    for(const k of ['id','date','by','paper','time','summary','note'])item[k]=text(raw[k]);
-    if(!/^[a-z0-9][a-z0-9_-]{0,125}$/.test(item.id)||!isDate(item.date)||!item.by)return null;
+    for(const k of ['id','date','by','paper','time'])item[k]=text(raw[k]);
+    if(!/^[a-z0-9][a-z0-9_-]{0,125}$/.test(item.id)||!isDate(item.date))return null;
     if(!find(item.paper)){
       const p=raw.custom||{};
       const url=safeURL(text(p.url));
@@ -49,15 +49,8 @@ window.loadRecords=() => {
       item.paper='';
       item.custom={title:text(p.title),authors:text(p.authors),journal:text(p.journal),year:Number(p.year),topic:text(p.topic)||'Other topics',url};
     }
-    if(!item.note)item.summary='';
-    if(raw.presenter)item.presenter=text(raw.presenter);
-    if(raw.preReading===true&&item.note){
-      item.preReading=true;
-      item.presenter=text(raw.presenter);
-      if(item.presenter&&text(raw.presenterNote?.note)){
-        item.presenterNote={summary:text(raw.presenterNote.summary),note:text(raw.presenterNote.note)};
-      }
-    }
+    // Avoid treating an old pre-meeting author as a presenter on a cached response.
+    if(raw.preReading||raw.presenter)item.by=text(raw.presenter);
     return item;
   }
   function collect(data,error=''){
@@ -68,11 +61,10 @@ window.loadRecords=() => {
       if(!row||ids.has(row.id)){error='Some meeting files could not be loaded. Please check their fields and IDs.';continue}
       ids.add(row.id);live.push(row);
     }
-    const notes=live.filter(x=>x.note).sort((a,b)=>b.date.localeCompare(a.date));
     const now=today();
     const upcoming=live.filter(x=>x.date>=now).sort((a,b)=>a.date.localeCompare(b.date));
-    const past=live.filter(x=>x.date<now).sort((a,b)=>b.date.localeCompare(a.date));
-    return {live,notes,upcoming,past,error};
+    const past=live.filter(x=>x.date<now&&x.by&&resolve(x)).sort((a,b)=>b.date.localeCompare(a.date));
+    return {live,upcoming,past,error};
   }
   const read=()=>collect(window.Workspace.meetings);
   window.Records={safeURL,today,isDate,term,inSession,shelf,topicNames,allTopics,paperGroups,choicesFor,find,resolve,clean,collect,read};

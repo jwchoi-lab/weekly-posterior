@@ -1,4 +1,4 @@
-window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
+window.manageSite=function({main,h,byId:el,live,key:section}){
   const R=window.Records,W=window.Workspace;
   if(!W.guard())return;
   const draft=W.current;
@@ -22,9 +22,6 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
     ]},
     suggestions:{title:'Reading suggestions',singular:'suggestion',fields:[
       ['title','Paper title'],['url','Paper link','https'],['by','Suggested by'],['date','Date','date'],['body','Why read it?','area']
-    ]},
-    comments:{title:'Comments',singular:'comment',fields:[
-      ['noteId','Meeting note','note'],['by','Author'],['date','Date','date'],['body','Comment','area']
     ]}
   };
   const basics=[
@@ -40,7 +37,6 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
     let control;
     const base=`id="${id}" ${required?'required':''}`;
     if(t.startsWith('area'))control=`<textarea ${base} rows="3" maxlength="3000">${h(value)}</textarea>`;
-    else if(t==='note')control=`<select ${base}><option value="">Choose a note</option>${notes.map(n=>`<option value="${n.id}" ${value===n.id?'selected':''}>${n.date} · ${h(R.resolve(n).title)}</option>`).join('')}</select>`;
     else{
       const type=t.startsWith('https')?'url':t==='year'?'number':['email','date'].includes(t)?t:'text';
       const opts=t.startsWith('https')?'pattern="https://.+" placeholder="https://…"':t==='year'?'min="1500" max="2200"':t==='topic'?'list="topic-list"':'';
@@ -70,19 +66,22 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
   const panel=(slug,title,markup)=>'<details class="manage-part" '+(slug===selected?'open':'')+' id="section-'+slug+'"><summary>'+title+'</summary>'+markup+'</details>';
   main.innerHTML='<article class="prose editor manage">'+
     '<div class="crumb"><a href="#home">Home</a><a target="_top" href="/signout-with-chatgpt?return_to=%2F">Sign out</a></div>'+
-    '<h1>Manage site</h1><div class="manage-actions"><a class="primary" href="#write">Write a note</a><a class="secondary" href="#plan">Add meeting</a><a href="#schedule">Schedule</a></div>'+
+    '<h1>Manage site</h1><div class="manage-actions"><a class="primary" href="#plan">Add meeting</a><a href="#schedule">Schedule</a></div>'+
     '<p id="manage-message" role="alert"></p>'+
     panel('inbox','Inbox <span id="total"></span>','<div id="inbox" class="control-set">Loading…</div>')+
     panel('papers','Reading list','<div id="list-papers"></div>')+
-    panel('meetings','Meetings &amp; notes','<div class="management-list">'+
-      [...live].sort((a,b)=>b.date.localeCompare(a.date)).map(r=>'<div class="management-row"><span>'+r.date+' · '+h(R.resolve(r).title)+'</span>'+
-      '<a href="#edit/'+r.id+'">'+(r.note?'Edit note':'Add notes')+'</a>'+(r.note?'':'<a href="#plan/'+r.id+'">Edit meeting</a>')+
-      (r.preReading&&r.presenter?'<a href="#present/'+r.id+'">Presenter note</a>':'')+'</div>').join('')+'</div>')+
+    panel('meetings','Meetings','<div class="management-list">'+
+      [...live].sort((a,b)=>b.date.localeCompare(a.date)).map(r=>'<div class="management-row"><span>'+h(r.date)+' · '+h(R.resolve(r).title)+' · '+h(r.by||'Open')+'</span>'+
+      '<a href="#plan/'+r.id+'">Edit meeting</a></div>').join('')+'</div>')+
+    panel('overleaf','Private notes','<div class="control-set">'+
+      '<p>Keep notes in an invite-only Overleaf project. No write-up is required.</p>'+
+      '<div class="actions"><a class="secondary" href="/api/group?overleaf=1" download>Download Overleaf project</a>'+
+      '<a href="https://www.overleaf.com/project" rel="noopener noreferrer" target="_blank">Open Overleaf</a></div>'+
+      '<p class="help">For the initial import, choose New Project → Upload Project and select the ZIP. Invite members by email under Share and keep link sharing off. This export includes earlier notes. Edits in Overleaf stay there.</p></div>')+
     panel('people','People','<div id="list-people"></div>')+
     panel('group','Home, About &amp; contact','<form id="group-form" class="control-set">'+fields([...basics,...host],g,'group-')+
       '<p id="group-error" role="alert"></p><button id="save-group" class="primary">Save changes</button></form>')+
     panel('blogs','Blogs we read','<div id="list-blogs"></div>')+
-    panel('comments','Comments','<div id="list-comments"></div>')+
     panel('suggestions','Published suggestions','<div id="list-suggestions"></div>')+
     '<datalist id="topic-list"></datalist><dialog id="item-dialog" aria-labelledby="item-title"><div id="item-content"></div></dialog></article>';
   el('group-form').onsubmit=e=>{
@@ -113,7 +112,6 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       el('topic-list').innerHTML=topics
         .map(t=>`<option value="${h(t)}"></option>`).join('');
     }
-    const noComments=key==='comments'&&!notes.length;
     panel.innerHTML=`<div class="management-list">
     ${key==='people'?'<p class="help">The organizer appears first. Use the role “Co-organizer” to list someone next on People. Only a name is required.</p>':''}
     ${key==='papers'?`<div class="manage-filter">
@@ -122,7 +120,7 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
         ${topics.map(t=>`<option ${filter===t?'selected':''}>${h(t)}</option>`).join('')}
       </select><button type="button" class="secondary" id="new-papers">Add paper</button>
       </div><div id="manage-rows" aria-live="polite"></div>`:`
-    ${noComments?'<p>Publish a meeting note before adding a comment.</p>':`<button type="button" class="secondary" id="new-${key}">Add ${spec.singular}</button>`}
+    <button type="button" class="secondary" id="new-${key}">Add ${spec.singular}</button>
     ${items.map(rowHTML).join('')}`}</div>`;
     if(key==='papers'){
       paperRows();
@@ -151,7 +149,7 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
   }
   function edit(key,i,initial={},source){
     const spec=groups[key];
-    const item=i<0?{id:'entry-'+crypto.getRandomValues(new Uint32Array(2)).join('-'),...(['comments','suggestions'].includes(key)?{date:R.today()}:{}),...initial}:{...draft[key][i]};
+    const item=i<0?{id:'entry-'+crypto.getRandomValues(new Uint32Array(2)).join('-'),...(key==='suggestions'?{date:R.today()}:{}),...initial}:{...draft[key][i]};
     if(key==='papers'&&!item.doi)item.doi=item.url||'';
     el('item-content').innerHTML=`<h2 id="item-title">${i<0?'Add':'Edit'} ${spec.singular}</h2>
       <form class="control-set" id="item-form" novalidate>
@@ -226,11 +224,11 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       const d=x.data;
       const box=document.createElement('section');
       box.className='contribution';
-      const title=d.title||R.find(d.paper)?.title||R.resolve(live.find(m=>m.id===d.noteId)||{})?.title||'Paper no longer listed';
+      const title=d.title||R.find(d.paper)?.title||'Earlier submission';
       box.innerHTML='<p class="authors">'+h(x.kind)+' · '+h(d.by)+' · '+h(d.date)+'</p><h3>'+
         (d.url?'<a href="'+h(d.url)+'" target="_blank" rel="noopener noreferrer">'+h(title)+'</a>':h(title))+'</h3>'+
         '<p class="inbox-copy">'+h(d.body||[d.summary,d.note].filter(Boolean).join('\n\n'))+'</p>'+
-        '<div class="actions"><button class="secondary" data-action="open">'+(x.kind==='suggestion'?'Add to reading list':x.kind==='note'?'Review note':'Review comment')+'</button>'+
+        '<div class="actions">'+(x.kind==='suggestion'?'<button class="secondary" data-action="open">Add to reading list</button>':'')+
         '<button class="remove" data-action="dismiss">Dismiss</button></div><p role="alert"></p>';
       inbox.append(box);
       box.onclick=e=>{
@@ -240,12 +238,6 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
             await W.request({action:'dismiss',id:x.id});W.refresh('#manage/inbox','Removed from inbox.');
           });
         }else if(x.kind==='suggestion')edit('papers',-1,{title:d.title,url:d.url},x.id);
-        else if(x.kind==='comment')edit('comments',-1,d,x.id);
-        else{
-          const old=live.find(r=>r.date===d.date);
-          if(old?.note&&!confirm('There is a note for this date. Saving this submission will replace it. Continue to the editor?'))return;
-          window.noteEditor({main,item:old,h,byId:el,submission:x});window.scrollTo(0,0);
-        }
       };
     }
   }).catch(()=>inbox.textContent='Unable to load submissions. Reload the page to retry.');

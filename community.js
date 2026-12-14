@@ -1,9 +1,8 @@
 // The organizer approves submissions before they become public.
-window.makeCommunity=function({main,g,h,plain,day,byId:el,top,ext,contact}){
+window.makeCommunity=function({main,g,h,day,byId:el,ext,contact}){
   const W=window.Workspace, R=window.Records, data=W.current;
   const clean=s=>typeof s==='string'?s.trim():'';
   const text=id=>clean(el(id)?.value);
-  const label=t=>t==='suggestion'?'Reading suggestion':'Comment';
   const isCoOrganizer=p=>/^co[- ]?organizer$/i.test(clean(p.role));
   const organizers=[{name:g.organizer,website:g.website,role:'Organizer'},...data.people.filter(isCoOrganizer)];
   const roster=[...organizers,...data.people.filter(p=>!isCoOrganizer(p))];
@@ -18,22 +17,6 @@ window.makeCommunity=function({main,g,h,plain,day,byId:el,top,ext,contact}){
   }
   const entry=x=>'<article class="contribution">'+(x.title?'<h3>'+ext(x.url,x.title)+'</h3>':'')+
     '<p class="authors">'+h(x.by)+' · '+day(x.date)+'</p><p>'+plain(x.body)+'</p></article>';
-  function comments(row){
-    const list=data.comments.filter(x=>x.noteId===row.id);
-    el('comments').innerHTML='<section class="comments">'+(list.length?'<h2>Comments</h2>'+list.map(entry).join(''):'')+
-      '<details class="respond"><summary>Leave a comment</summary><form class="public-form" id="comment-form">'+
-      '<label>Your name<input id="contributor" required maxlength="100"></label>'+
-      '<label>Comment<textarea id="message" required rows="3" maxlength="1000"></textarea></label>'+
-      '<p class="help">The organizer reviews comments before they appear here.</p><button class="secondary" id="comment-btn">Submit comment</button>'+
-      '<p role="alert" id="comment-error"></p></form></details></section>';
-    el('comment-form').onsubmit=e=>{
-      e.preventDefault();
-      W.send(el('comment-btn'),el('comment-error'),async()=>{
-        await W.request({action:'submit',kind:'comment',item:{noteId:row.id,by:text('contributor'),body:text('message')}});
-        el('comment-form').innerHTML='<p role="status">Thank you. Your comment was sent for review.</p>';
-      });
-    };
-  }
   function suggestions(){
     main.innerHTML='<article class="prose editor"><div class="crumb"><a href="#readings">Reading list</a></div>'+
       '<h1>Suggest a paper</h1><p class="lead">Have a paper in mind that isn’t on the list? Send it to '+h(g.organizer)+'.</p>'+
@@ -69,5 +52,5 @@ window.makeCommunity=function({main,g,h,plain,day,byId:el,top,ext,contact}){
     return [...roster.map(x=>['People',x.name,'people',x.role||'Reader']),
       ...data.suggestions.map(x=>['Suggestion',x.title,'suggestions',x.body+' '+x.by])];
   }
-  return {people,suggestions,comments,searchItems};
+  return {people,suggestions,searchItems};
 };
