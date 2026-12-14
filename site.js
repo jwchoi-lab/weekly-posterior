@@ -34,7 +34,7 @@ const archive=await R.read();
 const {notes,upcoming,error,live}=archive;
 const norm=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').replace(/[’']/g,'').toLowerCase().trim();
 const match=(s,q)=>norm(q).split(/\s+/).every(t=>norm(s).includes(t));
-const person=row=>row.presenterNote?h(row.presenter):row.preReading?'Pre-meeting note':h(row.by);
+const person=row=>row.presenterNote?row.presenter:row.preReading?'':row.by;
 const paperInfo=p=>`${h(p.authors)} ${separator} <em>${h(p.journal)}</em> (${p.year})`;
 const ext=(url,label)=>`<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`;
 const refs=p=>p.url?ext(p.url,'Paper'):ext('https://scholar.google.com/scholar?q='+encodeURIComponent(p.title),'Find paper');
@@ -65,13 +65,13 @@ const dateLine=row=>`<time datetime="${row.date}">${day(row.date)}</time>${row.t
 const options=(items,selected)=>items.map(t=>`<option ${selected===t?'selected':''}>${h(t)}</option>`).join('');
 const select=(id,aria,items,selected)=>`<label class="selectbox"><select id="${id}" aria-label="${aria}">${options(items,selected)}</select>${icon('down')}</label>`;
 const warn=error?`<p role="alert" class="warning">${h(error)}</p>`:'';
-const noteText=row=>[row.by,row.date,day(row.date),row.summary,row.note,row.presenter,row.presenterNote?.summary,row.presenterNote?.note,...Object.values(R.resolve(row))].join(' ');
+const noteText=row=>[person(row),row.date,day(row.date),row.summary,row.note,row.presenter,row.presenterNote?.summary,row.presenterNote?.note,...Object.values(R.resolve(row))].join(' ');
 const plain=s=>h(s).replace(/\n/g,'<br>');
 const clip=(s,len)=>s.length>len?s.slice(0,len).replace(/\s+\S*$/,'')+'…':s;
 function entry(row){
-  const p=R.resolve(row),href='#'+route(row);
+  const p=R.resolve(row),href='#'+route(row),author=person(row);
   return `<article class="entry">
-    <div class="byline"><time datetime="${row.date}">${day(row.date)}</time><span>${person(row)}</span></div>
+    <div class="byline"><time datetime="${row.date}">${day(row.date)}</time>${author?'<span>'+h(author)+'</span>':''}</div>
     <div class="entry-copy"><h3><a href="${href}">${h(p.title)}</a></h3>
     <div class="authors">${paperInfo(p)}</div>
     <p>${h(clip(row.presenterNote?.summary||row.summary||row.note,230))}</p>
@@ -129,7 +129,7 @@ function noteArchive(){
 }
 function meetingMarkup(r){
   const p=R.resolve(r);
-  return `<div class="reading-meta">${dateLine(r)} ${separator} ${r.preReading?'Pre-meeting note by '+h(r.by):(r.note?'Notes by ':'Led by ')+h(r.by)}</div>
+  return `<div class="reading-meta">${dateLine(r)}${r.preReading?'':' '+separator+(r.note?' Notes by ':' Led by ')+h(r.by)}</div>
     <h1>${h(p.title)}</h1>
     <div class="authors">${paperInfo(p)}</div>
     <div class="reading-line">${refs(p)}${separator}${topicLink(p.topic)}</div>
@@ -149,10 +149,10 @@ function recordPage(r){
   if(r.note)community.comments(r);
 }
 function datedRow(r){
-  const p=R.resolve(r);
+  const p=R.resolve(r),author=person(r);
   return `<article class="dated"><div class="byline">${dateLine(r)}</div>
   <div><h3><a href="#${route(r)}">${h(p.title)}</a></h3><p class="authors">${paperInfo(p)}</p>
-  <p>${r.preReading?'Pre-meeting note':(r.note?'Notes by ':'Led by ')+person(r)}</p></div></article>`;
+  ${author?'<p>'+(r.note?'Notes by ':'Led by ')+h(author)+'</p>':''}</div></article>`;
 }
 const board=window.presentationBoard({main,archive,h,byId,day,route,ext,contact});
 function schedule(){board.show()}
