@@ -6,9 +6,13 @@ window.presentationBoard=function({main,archive,h,byId:el,day,route}){
   for(const d of sessions.keys())if(!dates.includes(d))dates.push(d);
   dates.sort();
   const leader=m=>m?.by;
+  const choices=()=>R.shelf.filter(p=>!archive.completed.has(p.id));
   function available(d,preset){
     const m=sessions.get(d);
-    return R.inSession(d)&&d>=R.today()&&!leader(m)&&(!preset||!m||m.paper===preset.id);
+    if(!R.inSession(d)||d<R.today()||leader(m))return false;
+    if(preset&&(archive.completed.has(preset.id)||preset.archived))return false;
+    if(m)return !!m.paper&&!archive.completed.has(m.paper)&&(!preset||m.paper===preset.id);
+    return choices().length>0;
   }
   function row(d,preset){
     const m=sessions.get(d),p=m&&R.resolve(m);
@@ -30,9 +34,9 @@ window.presentationBoard=function({main,archive,h,byId:el,day,route}){
       '<label>Your name<input name="name" id="presenter" autocomplete="name" maxlength="90" required autofocus></label>'+
       '<label>Meeting date<select id="slot-date" required>'+open.map(d=>'<option value="'+d+'" '+(start===d?'selected':'')+'>'+day(d)+'</option>').join('')+'</select></label>'+
       '<label>Paper<select id="slot-paper" required></select></label><p class="fixed-paper" id="choice"></p>'+
-      '<p class="help">Your name, paper and meeting date will appear on the public schedule and in Papers discussed. No write-up is required.</p>'+
+      '<p class="help">Your name, paper and meeting date will appear on the public schedule. No write-up is required.</p>'+
       '<div class="actions"><button id="reserve-save" type="submit" class="primary">Sign up</button><button type="button" id="slot-close" class="secondary">Cancel</button></div>'+
-      '<p id="reserve-error" role="alert"></p><a href="#suggestions" class="text-link">Suggest a paper outside the list</a></form>';
+      '<p id="reserve-error" role="alert"></p></form>';
     const date=el('slot-date'),paper=el('slot-paper'),caption=el('choice');
     let pick=preset?.id||'';
     function showTitle(){
@@ -43,7 +47,7 @@ window.presentationBoard=function({main,archive,h,byId:el,day,route}){
       const fixed=sessions.get(date.value);
       paper.disabled=!!fixed;
       paper.innerHTML=fixed?'<option value="'+fixed.paper+'">'+h(R.resolve(fixed).title)+'</option>':
-        '<option value="">Choose from the reading list</option>'+window.paperChoices(pick);
+        '<option value="">Choose from the reading list</option>'+window.paperChoices(pick,choices());
       showTitle();
     }
     chooseDate();date.onchange=chooseDate;
@@ -69,8 +73,7 @@ window.presentationBoard=function({main,archive,h,byId:el,day,route}){
       (W.admin?'<a href="#plan">Add meeting</a>':'')+'<button class="refresh" id="refresh-slots">Refresh</button></div></div>'+
       '<p><strong>Spring 2027</strong> · Mondays at '+h(window.GROUP.venue)+' and online.</p>'+
       '<p class="help">'+(free.length?'Choose an open date to present '+(preset?'<em>'+h(preset.title)+'</em>':'a paper')+'. ':'There are no open dates right now. ')+
-      (preset?'<a href="#schedule">All papers</a> · ':'')+'<a href="#suggestions">Suggest a paper</a></p>'+
-      (archive.past.length?'<a class="text-link" href="#discussed">Papers discussed</a>':'')+
+      (preset?'<a href="#schedule">All papers</a>':'')+'</p>'+
       '<p id="signup-result" role="alert"></p><div id="board"><table class="schedule-table" aria-label="Presentation schedule">'+
       '<thead><tr><th scope="col">Date</th><th scope="col">Presenter</th><th scope="col">Paper</th></tr></thead><tbody>'+
       (start.map(d=>row(d,preset)).join('')||'<tr><td colspan="3">No upcoming meetings.</td></tr>')+'</tbody></table></div><dialog id="signup" class="editor" aria-labelledby="signup-title"></dialog></section>';
@@ -90,5 +93,5 @@ window.presentationBoard=function({main,archive,h,byId:el,day,route}){
     };
     if(preset&&free.length)signup(free[0],preset);
   }
-  return {show};
+  return {show,canPresent:p=>dates.some(d=>available(d,p))};
 };

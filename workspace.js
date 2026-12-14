@@ -22,7 +22,8 @@
     }
   }
   function retireLink(){
-    if(/^#(private-note|notes|write|present|edit)(\/|$)/.test(location.hash))history.replaceState(null,'','#discussed');
+    if(/^#(private-note|notes|write|present|edit|discussed)(\/|$)/.test(location.hash))history.replaceState(null,'','#readings');
+    if(/^#(people|suggestions)(\/|$)/.test(location.hash))history.replaceState(null,'','#about');
   }
   retireLink();
   window.addEventListener('hashchange',retireLink);
@@ -79,6 +80,7 @@
       if(!snapshot.content?.group||!Array.isArray(snapshot.meetings))throw Error();
       W.current=snapshot.content;
       W.meetings=snapshot.meetings;
+      W.completedPapers=snapshot.completedPapers||[];
       W.version=snapshot.version;
       W.admin=snapshot.admin===true&&!pages;
       W.signedIn=snapshot.signedIn===true&&!pages;

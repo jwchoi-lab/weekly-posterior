@@ -11,17 +11,11 @@ window.manageSite=function({main,h,byId:el,live,key:section}){
   }
   const managePath=key=>'#manage/'+key+(key==='papers'&&filter?'/'+encodeURIComponent(filter):'');
   const groups={
-    people:{title:'People',singular:'reader',fields:[
-      ['name','Name'],['role','Role','optional'],['website','Website','https?']
-    ]},
     blogs:{title:'Blogs we read',singular:'blog',fields:[
       ['name','Display name'],['url','Blog address','https']
     ]},
     papers:{title:'Reading list',singular:'paper',fields:[
       ['title','Paper title'],['authors','Authors'],['journal','Journal'],['year','Year','year'],['doi','DOI or paper link'],['topic','Topic','topic']
-    ]},
-    suggestions:{title:'Reading suggestions',singular:'suggestion',fields:[
-      ['title','Paper title'],['url','Paper link','https'],['by','Suggested by'],['date','Date','date'],['body','Why read it?','area']
     ]}
   };
   const basics=[
@@ -77,11 +71,9 @@ window.manageSite=function({main,h,byId:el,live,key:section}){
       '<p>Use Share in Overleaf to invite members by email. Keep link sharing off.</p>'+
       '<div class="actions"><a class="secondary" href="/api/group?notebook=1" rel="noopener noreferrer" target="_blank">Open private notebook</a></div>'+
       '<p class="help"><a href="/api/group?overleaf=1" download>Original notes (.zip)</a> only includes notes from the old site. All new edits stay in Overleaf.</p></div>')+
-    panel('people','People','<div id="list-people"></div>')+
     panel('group','Home, About &amp; contact','<form id="group-form" class="control-set">'+fields([...basics,...host],g,'group-')+
       '<p id="group-error" role="alert"></p><button id="save-group" class="primary">Save changes</button></form>')+
     panel('blogs','Blogs we read','<div id="list-blogs"></div>')+
-    panel('suggestions','Published suggestions','<div id="list-suggestions"></div>')+
     '<datalist id="topic-list"></datalist><dialog id="item-dialog" aria-labelledby="item-title"><div id="item-content"></div></dialog></article>';
   el('group-form').onsubmit=e=>{
     e.preventDefault();
@@ -112,7 +104,6 @@ window.manageSite=function({main,h,byId:el,live,key:section}){
         .map(t=>`<option value="${h(t)}"></option>`).join('');
     }
     panel.innerHTML=`<div class="management-list">
-    ${key==='people'?'<p class="help">The organizer appears first. Use the role “Co-organizer” to list someone next on People. Only a name is required.</p>':''}
     ${key==='papers'?`<div class="manage-filter">
       <select id="manage-topic" aria-label="Filter reading list by topic">
         <option value="">All topics</option>
@@ -148,7 +139,7 @@ window.manageSite=function({main,h,byId:el,live,key:section}){
   }
   function edit(key,i,initial={},source){
     const spec=groups[key];
-    const item=i<0?{id:'entry-'+crypto.getRandomValues(new Uint32Array(2)).join('-'),...(key==='suggestions'?{date:R.today()}:{}),...initial}:{...draft[key][i]};
+    const item=i<0?{id:'entry-'+crypto.getRandomValues(new Uint32Array(2)).join('-'),...initial}:{...draft[key][i]};
     if(key==='papers'&&!item.doi)item.doi=item.url||'';
     el('item-content').innerHTML=`<h2 id="item-title">${i<0?'Add':'Edit'} ${spec.singular}</h2>
       <form class="control-set" id="item-form" novalidate>
@@ -217,7 +208,8 @@ window.manageSite=function({main,h,byId:el,live,key:section}){
   const inbox=el('inbox');
   W.request(null,'?inbox=1').then(({items})=>{
     if(inbox!==el('inbox'))return;
-    el('total').textContent=items.length?'('+items.length+')':'';
+    if(!items.length){el('section-inbox').hidden=true;return}
+    el('total').textContent='('+items.length+')';
     inbox.innerHTML=items.length?'':'<p class="help">No submissions waiting for review.</p>';
     for(const x of items){
       const d=x.data;

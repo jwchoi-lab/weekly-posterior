@@ -32,7 +32,7 @@ window.loadRecords=() => {
     }
     return [...groups].sort(([a],[b])=>compareTopics(a,b));
   }
-  // Keep older citations available to saved notes and direct links.
+  // Keep older citations available for editing and direct links.
   const shelf=catalog.filter(p=>!p.archived);
   const choicesFor=id=>catalog.filter(p=>!p.archived||p.id===id);
   const find=id=>catalog.find(p=>p.id===id);
@@ -63,8 +63,10 @@ window.loadRecords=() => {
     }
     const now=today();
     const upcoming=live.filter(x=>x.date>=now).sort((a,b)=>a.date.localeCompare(b.date));
-    const past=live.filter(x=>x.date<now&&x.by&&resolve(x)).sort((a,b)=>b.date.localeCompare(a.date));
-    return {live,upcoming,past,error};
+    // Include meetings that crossed midnight while the page was open.
+    const completed=new Set(Workspace.completedPapers);
+    for(const entry of live)if(entry.date<now&&entry.by&&entry.paper)completed.add(entry.paper);
+    return {live,upcoming,completed,error};
   }
   const read=()=>collect(window.Workspace.meetings);
   window.Records={safeURL,today,isDate,term,inSession,shelf,topicNames,allTopics,paperGroups,choicesFor,find,resolve,clean,collect,read};

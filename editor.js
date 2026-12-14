@@ -1,7 +1,7 @@
 window.escapeGroupText=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-window.paperChoices=function(picked) {
+window.paperChoices=function(picked,available) {
   const R=window.Records, h=window.escapeGroupText;
-  const choices=R.choicesFor(picked);
+  const choices=available||R.choicesFor(picked);
   return R.topicNames(choices.map(p=>p.topic)).map(topic=>
     '<optgroup label="'+h(topic)+'">'+choices.filter(p=>p.topic===topic).map(p=>
       '<option value="'+p.id+'" '+(picked===p.id?'selected':'')+'>'+h(p.authors)+' ('+p.year+') · '+h(p.title)+'</option>'
@@ -19,7 +19,7 @@ window.meetingEditor=function({main,item,h,byId:el}){
     '<label>Time and time zone <small>Optional</small><input id="time" maxlength="80" value="'+h(old?.time||'')+'"></label></div>'+
     '<label>Presenter <small>Leave blank to allow signup</small><input id="by" maxlength="90" value="'+h(old?.by||'')+'"></label>'+
     '<label>Paper<select id="paper" required><option value="">Choose a paper</option>'+window.paperChoices(old?.paper)+'</select></label>'+
-    '<p class="help">After the meeting date, the paper and presenter appear in Papers discussed. Leave the presenter blank to exclude a meeting from the archive.</p>'+
+    '<p class="help">After the meeting date, a paper with a presenter is automatically removed from signup choices. It stays on the reading list.</p>'+
     '<p id="error" role="alert"></p><div class="actions"><button type="submit" id="save" class="primary">Save meeting</button>'+
     '<a class="secondary" href="#manage/meetings">Cancel</a>'+
     (old?'<button type="button" class="remove" id="remove-meeting">Remove meeting</button>':'')+'</div></form></article>';
@@ -33,7 +33,7 @@ window.meetingEditor=function({main,item,h,byId:el}){
     });
   };
   if(old)el('remove-meeting').onclick=()=>{
-    if(!confirm('Remove this meeting from the schedule and Papers discussed?'))return;
+    if(!confirm('Remove this meeting? Its paper may become available for signup again.'))return;
     W.send(el('remove-meeting'),el('error'),async()=>{
       await W.request({action:'removeMeeting',id:old.id,before:old});
       W.refresh('#manage/meetings','Meeting removed.');
