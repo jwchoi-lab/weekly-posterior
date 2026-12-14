@@ -92,7 +92,7 @@ function nextMeeting(){
 }
 function indexTopics(){
   return `<section class="recent"><h2>${icon('book')}Reading list</h2>
-    ${topics.map(topic=>`<a class="topic-row" href="#topic/${pathId(topic)}">${h(topic)}<span>${allPapers.filter(p=>R.hasTopic(p,topic)).length}</span></a>`).join('')}
+    ${topics.map(topic=>`<a class="topic-row" href="#topic/${pathId(topic)}">${h(topic)}<span>${allPapers.filter(p=>p.topic===topic).length}</span></a>`).join('')}
     <a class="text-link" href="#suggestions">Suggest a paper</a></section>`;
 }
 function home(){
@@ -121,7 +121,7 @@ function noteArchive(){
     <div id="entries" aria-live="polite"></div></section>
     <aside>${nextMeeting()}${indexTopics()}</aside></div>`;
   const draw=()=>{
-    const filtered=notes.filter(n=>(!byId('tag').selectedIndex||R.hasTopic(R.resolve(n),byId('tag').value))&&match(noteText(n),byId('filter-notes').value));
+    const filtered=notes.filter(n=>(!byId('tag').selectedIndex||R.resolve(n).topic===byId('tag').value)&&match(noteText(n),byId('filter-notes').value));
     byId('entries').innerHTML=filtered.length?filtered.map(entry).join(''):notes.length?'<p class="empty">No notes match. Try a different topic or shorter search.</p>':empty();
   };
   for(const id of ['filter-notes','tag'])byId(id)?.addEventListener('input',draw);
@@ -184,12 +184,11 @@ function readingList(topic){
   };show();
 }
 function paperPage(p){
-  const others=allPapers.filter(z=>p.id!==z.id&&(R.hasTopic(z,p.topic)||R.hasTopic(p,z.topic)));
+  const others=allPapers.filter(z=>p.id!==z.id&&p.topic===z.topic);
   const related=allRecords.filter(n=>n.note&&n.paper===p.id);
   main.innerHTML=`<article class="prose">
     ${breadcrumb('readings','Reading list')}${topicLink(p.topic)}
     <h1>${h(p.title)}</h1><div class="authors">${paperInfo(p)}</div>
-    ${p.relatedTopics?.length?`<div class="also-topics">Related topics &nbsp; ${R.topicNames(p.relatedTopics).map(topicLink).join(' · ')}</div>`:''}
     <div class="reading-line">${refs(p)}${W.admin?`<a href="#manage/paper-${p.id}">Edit paper</a>`:""}</div>
     <div class="endlinks"><a href="#write/${p.id}">Write a note</a><a href="#schedule/paper-${p.id}">Sign up to present</a></div>
     ${related.length?'<h2>From the group</h2>'+related.map(datedRow).join(''):''}

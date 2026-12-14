@@ -321,11 +321,6 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);flex:none}
 .editor .manage-filter select{flex:1 1 16rem;margin:0}
 .manage-topic h3{font:500 1.4rem/1.25 var(--serif);color:var(--ink);margin:22px 0 3px}
 .manage-topic .management-row{font-size:1rem;overflow-wrap:anywhere}
-.also-topics{font:400 .92rem/1.6 var(--sans);color:var(--mute);margin-top:8px}
-#chosen-topics:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-#chosen-topics button{background:var(--sky);color:var(--blue);padding:5px 10px;border-radius:5px;text-align:left;font-size:.92rem;overflow-wrap:anywhere}
-#chosen-topics button:hover{background:#dceaff}
-#chosen-topics span{font-size:1.1rem;margin-left:4px}
 .manage-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 0;background:#fff;position:sticky;top:0;z-index:1;margin:10px 0}
 #manage-message:not(:empty){font-size:.94rem;margin:0 0 16px}
 .manage .management-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.5;align-items:center}

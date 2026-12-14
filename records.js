@@ -21,17 +21,12 @@ window.loadRecords=() => {
   // Sort topic labels independently of the order in which papers were added.
   const compareTopics=new Intl.Collator('en',{sensitivity:'base',numeric:true}).compare;
   const topicNames=values=>[...new Set(values.filter(Boolean))].sort(compareTopics);
-  const topicsFor=p=>[p.topic,...(p.relatedTopics||[])];
-  const allTopics=papers=>topicNames(papers.flatMap(topicsFor));
-  const hasTopic=(p,topic)=>topicsFor(p).includes(topic);
-  // Browse once by primary subject. A filter also includes cross-references.
+  const allTopics=papers=>topicNames(papers.map(p=>p.topic));
+  // Both the public list and the editor use one topic per paper.
   function paperGroups(papers,topic){
-    if(topic){
-      return [[topic,papers.filter(p=>p.topic===topic)],
-        ['Related papers',papers.filter(p=>p.topic!==topic&&hasTopic(p,topic))]].filter(([,rows])=>rows.length);
-    }
     const groups=new Map();
     for(const p of papers){
+      if(topic&&p.topic!==topic)continue;
       if(!groups.has(p.topic))groups.set(p.topic,[]);
       groups.get(p.topic).push(p);
     }
@@ -77,5 +72,5 @@ window.loadRecords=() => {
     return {live,notes,upcoming,past,error};
   }
   const read=()=>collect(window.Workspace.meetings);
-  window.Records={safeURL,today,isDate,term,inSession,shelf,topicNames,topicsFor,allTopics,hasTopic,paperGroups,choicesFor,find,resolve,clean,collect,read};
+  window.Records={safeURL,today,isDate,term,inSession,shelf,topicNames,allTopics,paperGroups,choicesFor,find,resolve,clean,collect,read};
 };

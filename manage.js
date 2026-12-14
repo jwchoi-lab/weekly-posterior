@@ -18,7 +18,7 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       ['name','Display name'],['url','Blog address','https']
     ]},
     papers:{title:'Reading list',singular:'paper',fields:[
-      ['title','Paper title'],['authors','Authors'],['journal','Journal'],['year','Year','year'],['doi','DOI or paper link'],['topic','Primary topic','topic']
+      ['title','Paper title'],['authors','Authors'],['journal','Journal'],['year','Year','year'],['doi','DOI or paper link'],['topic','Topic','topic']
     ]},
     suggestions:{title:'Reading suggestions',singular:'suggestion',fields:[
       ['title','Paper title'],['url','Paper link','https'],['by','Suggested by'],['date','Date','date'],['body','Why read it?','area']
@@ -148,29 +148,6 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       });
     };
   }
-  function relatedPicker(item){
-    const primary=el('edit-topic'),select=el('add-topic'),list=el('chosen-topics');
-    primary.placeholder='Choose a topic or type a new one';
-    primary.maxLength=200;
-    const chosen=new Set(item.relatedTopics||[]);
-    const same=t=>t.toLowerCase()===primary.value.trim().toLowerCase();
-    function draw(){
-      item.relatedTopics=R.topicNames([...chosen].filter(t=>!same(t)));
-      const options=topics.filter(t=>!same(t)&&!chosen.has(t));
-      select.innerHTML='<option value="">Add a topic</option>'+options.map(t=>`<option>${h(t)}</option>`).join('');
-      select.disabled=!options.length;
-      list.innerHTML=item.relatedTopics.map((t,i)=>
-        `<button type="button" data-drop="${i}" aria-label="Remove ${h(t)}">${h(t)} <span aria-hidden="true">×</span></button>`
-      ).join('');
-    }
-    select.onchange=()=>{if(select.value){chosen.add(select.value);draw()}};
-    list.onclick=e=>{
-      const button=e.target.closest('button[data-drop]');
-      if(button){chosen.delete(item.relatedTopics[Number(button.dataset.drop)]);draw();select.focus()}
-    };
-    primary.oninput=draw;
-    draw();
-  }
   function edit(key,i,initial={},source){
     const spec=groups[key];
     const item=i<0?{id:'entry-'+crypto.getRandomValues(new Uint32Array(2)).join('-'),...(['comments','suggestions'].includes(key)?{date:R.today()}:{}),...initial}:{...draft[key][i]};
@@ -178,9 +155,7 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
     el('item-content').innerHTML=`<h2 id="item-title">${i<0?'Add':'Edit'} ${spec.singular}</h2>
       <form class="control-set" id="item-form" novalidate>
         ${fields(spec.fields,item,'edit-')}
-        ${key==='papers'?`<div><label for="add-topic">Related topics <small>Optional</small><select id="add-topic"></select></label>
-          <div id="chosen-topics" aria-live="polite"></div></div>
-          <label class="consent"><input type="checkbox" id="edit-archived" ${item.archived?'checked':''}>Hide from the reading list</label>`:''}
+        ${key==='papers'?`<label class="consent"><input type="checkbox" id="edit-archived" ${item.archived?'checked':''}>Hide from the reading list</label>`:''}
         <p role="alert" id="item-error"></p>
         <div class="actions"><button class="primary" type="submit" id="save-item">Save changes</button><button class="secondary" type="button" id="item-cancel">Cancel</button></div>
       </form>`;
@@ -205,7 +180,8 @@ window.manageSite=function({main,notes,allPapers,h,byId:el,live,key:section}){
       });
     };
     if(key==='papers'){
-      relatedPicker(item);
+      el('edit-topic').placeholder='Choose a topic or type a new one';
+      el('edit-topic').maxLength=200;
       const input=el('edit-doi');
       const first=el('item-form').querySelector('label');
       const label=input.closest('label');
