@@ -3,8 +3,6 @@ window.SITE_CONTENT = {
     "organizer": "Jongwoo Choi",
     "website": "https://jwchoi-lab.github.io/",
     "email": "jchoi@hsph.harvard.edu",
-    "duration": "60 min",
-    "format": "Hybrid",
     "timeZone": "America/New_York",
     "schedule": "Choose a Monday on the schedule to present a paper.",
     "repo": "",
